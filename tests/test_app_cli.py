@@ -249,7 +249,7 @@ def test_main_studio_door_swallows_its_own_failure(
         "epy_export._ui.app_header.install_header",
         _fake_install_header,
     )
-    import epy_papers.epy_studio_connect as studio_connect
+    import epy_papers.epy_suite_connect as studio_connect
 
     opened: list[str] = []
     monkeypatch.setattr(
