@@ -9,7 +9,7 @@ import importlib.util
 
 import pytest
 
-from epy_papers.epy_studio_connect import assistant
+from epy_papers.epy_suite_connect._studio import assistant
 
 
 def test_available_is_false_when_the_probe_raises(monkeypatch):

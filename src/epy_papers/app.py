@@ -1566,7 +1566,7 @@ class PaperWindow(QMainWindow):
 
     def _build_assistant(self) -> None:
         """Add the shared assistant beside the step guide."""
-        from epy_papers.epy_studio_connect.assistant import (
+        from epy_papers.epy_suite_connect._studio.assistant import (
             available,
             create_panel,
         )
@@ -2053,7 +2053,7 @@ def main(argv: list[str] | None = None) -> int:
 
     def _studio() -> None:
         try:
-            from epy_papers.epy_studio_connect import open_app  # noqa: PLC0415
+            from epy_papers.epy_suite_connect import open_app  # noqa: PLC0415
             open_app("epy_studio")
         except Exception:  # noqa: BLE001 - the door is optional
             pass

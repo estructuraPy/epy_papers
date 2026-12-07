@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from epy_papers.epy_studio_connect import content, diff, restore, version_diff, versions
+from epy_papers.epy_suite_connect import content, diff, restore, version_diff, versions
 from epy_kepygit import KepyGit
 
 
