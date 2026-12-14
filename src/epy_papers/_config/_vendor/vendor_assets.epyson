@@ -1,0 +1,9 @@
+{
+  "manifest_id": "vendor_assets",
+  "version": "1.0.0",
+  "description": "Third-party LaTeX classes, BibTeX styles and the MathJax bundle.",
+  "audit_status": "n_a",
+  "latex_classes": ["IEEEtran.cls", "ascelike.cls", "elsarticle.cls"],
+  "bibtex_styles": ["ascelike.bst", "elsarticle-harv.bst", "elsarticle-num-names.bst", "elsarticle-num.bst"],
+  "mathjax": ["tex-svg-full.js"]
+}

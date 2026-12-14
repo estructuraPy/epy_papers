@@ -80,7 +80,7 @@ Citation Style Language (CSL) files for at least:
   (JEE/T&F, Drvna Industrija), JMLR (natbib), Harvard, MLA, AMA, Science.
 
 The bundled CSL set lives in each app's `assets/csl/` (epy_papers:
-`src/epy_papers/_config/_assets/csl/`) and is shared with epy_reports and
+`src/epy_papers/_config/_citations/`) and is shared with epy_reports and
 epy_slides (same set, same picker). The current set:
 apa, ieee, vancouver (via elsevier-vancouver), chicago-author-date,
 chicago-note-bibliography, harvard, mla, acs, ama, nature, science,
@@ -191,13 +191,13 @@ numbers, 12 pt serif, Letter/A4) parameterised per profile
 (`src/epy_papers/_core/renderer/__init__.py`):
 
 - **DOCX** — Pandoc + a generated reference document
-  (`src/epy_papers/_config/_assets/reference_docx/submission.docx`, built by
-  `src/epy_papers/_core/_packaging/make_reference_docx/__init__.py`) carrying the
+  (`src/epy_papers/_config/_templates/submission.docx`, built by
+  `src/epy_papers/epy_suite_connect/_packaging/make_reference_docx.py`) carrying the
   body font, double spacing, page geometry and heading styles.
 - **LaTeX / PDF** — Pandoc +
-  `src/epy_papers/_config/_assets/templates/manuscript.latex` plus the
+  `src/epy_papers/_config/_templates/manuscript.latex` plus the
   journal's **official class** when bundled
-  (`src/epy_papers/_config/_assets/latex/`): `elsarticle` (Elsevier),
+  (`src/epy_papers/_config/_vendor/`): `elsarticle` (Elsevier),
   `IEEEtran` (IEEE), `ascelike` (ASCE), with their `.bst` styles.
   A journal whose class is not bundled (e.g. `svjour3`, `revtex4-2`,
   `interact`, `achemso`, `mdpi`, `jmlr2e`) falls back to the generic

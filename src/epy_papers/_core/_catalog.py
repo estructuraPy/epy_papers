@@ -60,12 +60,16 @@ def load_journals() -> dict[str, dict[str, Any]]:
     touching the shipped data.
     """
     text = (
-        resources.files("epy_papers._config._data")
-        .joinpath("journals.json")
+        resources.files("epy_papers._config._catalogs")
+        .joinpath("journals.epyson")
         .read_text(encoding="utf-8")
     )
     data = json.loads(text)
-    catalog = {k: v for k, v in data.items() if not k.startswith("_")}
+    catalog = {
+        k: v
+        for k, v in data.items()
+        if not k.startswith("_") and k != "catalog_id"
+    }
     catalog.update(load_user_journals())
     return catalog
 

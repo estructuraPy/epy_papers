@@ -1,7 +1,10 @@
-"""Bundled package configuration: static assets and reference data.
+"""Bundled package configuration: ``.epyson`` catalogs and declared assets.
 
-Sub-packages:
-    _assets — CSL styles, LaTeX classes, branding images, MathJax bundle,
-        reference DOCX templates, theme layouts and the manual Markdown.
-    _data   — the journal profile catalog (``journals.json``).
+Level-2 folders:
+    _catalogs  - the journal profile catalog (``journals.epyson``).
+    _layouts   - theme layouts and the shared colour palettes.
+    _citations - CSL styles, declared by ``citation_styles.epyson``.
+    _templates - manuscript templates, reference DOCX and the manual texts.
+    _vendor    - LaTeX classes, BibTeX styles and the MathJax bundle.
+    _media     - branding marks and manual screenshots.
 """

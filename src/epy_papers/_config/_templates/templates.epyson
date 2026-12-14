@@ -1,0 +1,10 @@
+{
+  "manifest_id": "templates",
+  "version": "1.0.0",
+  "description": "Manuscript templates, reference Word documents and manual texts.",
+  "audit_status": "n_a",
+  "latex": ["manuscript.latex"],
+  "html": ["manuscript.html"],
+  "reference_docx": ["submission.docx", "submission_lineno.docx"],
+  "manual": ["welcome.md", "welcome_es.md", "demo.md", "demo_es.md"]
+}

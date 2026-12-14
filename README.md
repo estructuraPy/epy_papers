@@ -49,17 +49,17 @@ too. Full spec in `REQUIREMENTS.md` (§6b) and worked examples in `tests/`
   venues (Tecnología en Marcha, Kurú, Ingeniería UCR, Ingeniería e
   Investigación, DYNA, Acta Universitaria, IBRACON, Maderas, Revista de la
   Construcción) plus the wood-science targets from the replication set.
-- `_config/_assets/csl/` — the bundled citation styles shared with epy_reports
+- `_config/_citations/` — the bundled citation styles shared with epy_reports
   and epy_slides (IEEE, APA, Vancouver, Chicago, Harvard, MLA, ACS, AMA,
   Nature, Science, ASCE, Elsevier, Springer, …).
-- `_config/_assets/latex/` — the official LaTeX classes: `elsarticle`
+- `_config/_vendor/` — the official LaTeX classes: `elsarticle`
   (Elsevier), `IEEEtran` (IEEE), `ascelike` (ASCE), with their `.bst` styles.
   Journals with no bundled class fall back to a generic `article` template.
-- `_config/_assets/templates/` — the universal Pandoc manuscript templates
+- `_config/_templates/` — the universal Pandoc manuscript templates
   (LaTeX + HTML preview).
-- `_config/_assets/reference_docx/submission.docx` — the Word manuscript
+- `_config/_templates/submission.docx` — the Word manuscript
   reference doc (Times New Roman 12 pt, double spaced, US Letter), generated
-  by `src/epy_papers/_core/_packaging/make_reference_docx/__init__.py`.
+  by `src/epy_papers/epy_suite_connect/_packaging/make_reference_docx.py`.
 - `REQUIREMENTS.md` — the requirements derived from the survey, plus the
   authoring format, rendering pipeline and validation contract.
 - `docs/navarro_mora_publications.md` — real publications used as replication

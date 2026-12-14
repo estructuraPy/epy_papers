@@ -1,4 +1,4 @@
-"""Shared pytest fixtures.
+r"""Shared pytest fixtures.
 
 ``epy_papers`` is imported here -- before any test module -- so its
 ``_pin_system_icu()`` bootstrap runs ahead of every ``PySide6`` import.

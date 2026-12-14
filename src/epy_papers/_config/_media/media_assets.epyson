@@ -1,0 +1,8 @@
+{
+  "manifest_id": "media_assets",
+  "version": "1.0.0",
+  "description": "Branding marks and manual screenshots bundled with the application.",
+  "audit_status": "n_a",
+  "branding": ["epy_papers.ico", "epy_papers.png", "estructurapy.png", "imagotipo_anm.png"],
+  "screenshots": ["dlg_design_block.png", "dlg_design_block_es.png", "dlg_theme_gallery.png", "dlg_theme_gallery_es.png", "editor.png", "editor_es.png"]
+}
