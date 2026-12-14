@@ -41,7 +41,6 @@ if TYPE_CHECKING:
     from epy_papers._core import _themes as themes
     from epy_papers._core._themes import get as get_theme
 
-from epy_papers._api import Paper  # noqa: E402
 from epy_papers._core._authoring import (  # noqa: E402
     Author,
     Bilingual,
@@ -64,6 +63,7 @@ from epy_papers._core._validation import (  # noqa: E402
     ValidationResult,
     Warning,
 )
+from epy_papers.paper import Paper  # noqa: E402
 
 __version__ = "0.6.1"
 
