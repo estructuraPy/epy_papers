@@ -201,4 +201,5 @@ def test_a_flowing_format_declares_its_columns_and_gutter() -> None:
 def test_a_format_that_is_not_a_flow_has_no_columns_to_preview() -> None:
     assert docs_bridge.page_format_columns("comic") is None
     assert docs_bridge.page_format_columns("memo") is None
-    assert docs_bridge.page_format_columns(docs_bridge.DEFAULT_PAGE_FORMAT) is None
+    ordinary = docs_bridge.DEFAULT_PAGE_FORMAT
+    assert docs_bridge.page_format_columns(ordinary) is None
