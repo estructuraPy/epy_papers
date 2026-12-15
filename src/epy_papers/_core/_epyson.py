@@ -499,13 +499,12 @@ def qss_for(theme: Theme) -> str:
     (toolbar, statusbar, menus, tabs, scrollbars) has a visibly distinct
     but harmonious tone.
     """
-    p = theme.qt_palette
-    window = p.get("Window", "#ffffff")
-    text = p.get("WindowText", "#000000")
-    base = p.get("Base", window)
-    highlight = p.get("Highlight", "#0969da")
-    highlight_text = p.get("HighlightedText", "#ffffff")
-    border = theme.css_vars.get("border", "#cccccc")
+    window = theme.palette_color("Window")
+    text = theme.palette_color("WindowText")
+    base = theme.palette_color("Base")
+    highlight = theme.palette_color("Highlight")
+    highlight_text = theme.palette_color("HighlightedText")
+    border = theme.css_var("border")
 
     # Fluent-style tones: flat surfaces, subtle neutral hover fills, with
     # the accent reserved for the active tab, focus and default button.

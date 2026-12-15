@@ -28,6 +28,7 @@ from epy_papers._core._themes_base import Theme
 
 __all__ = [
     "DESIGN_BLOCKS",
+    "DesignBlockError",
     "DESIGN_BLOCK_LABELS",
     "DISCLOSURE_PRESETS",
     "DISCLOSURE_KINDS",
@@ -38,9 +39,8 @@ __all__ = [
 ]
 
 
-def _v(theme: Theme, key: str, default: str = "") -> str:
-    """Return a css var from *theme*, falling back to *default*."""
-    return theme.css_vars.get(key, default)
+class DesignBlockError(ValueError):
+    """A design block or disclosure kind that is not one of the published."""
 
 
 def document_css(theme: Theme) -> str:
@@ -74,13 +74,13 @@ def design_css(theme: Theme, *, scope: str = "") -> str:
         scope: Selector prefix, e.g. ``".reveal "`` for a deck or ``""`` for a
             document, so the same components style both targets.
     """
-    bg = _v(theme, "bg", "#ffffff")
-    fg = _v(theme, "fg", "#222222")
-    heading = _v(theme, "heading-color", fg)
-    primary = _v(theme, "link", "#2a76dd")
-    border = _v(theme, "border", "#d0d0d0")
-    soft = _v(theme, "bg-soft", _v(theme, "code-bg", "#f3f3f3"))
-    font_head = _v(theme, "font-family-headings", "inherit")
+    bg = theme.css_var("bg")
+    fg = theme.css_var("fg")
+    heading = theme.css_var("heading-color")
+    primary = theme.css_var("link")
+    border = theme.css_var("border")
+    soft = theme.css_var("bg-soft")
+    font_head = theme.css_var("font-family-headings")
     s = scope
     return f"""
 /* lead / accents */
@@ -275,9 +275,12 @@ def design_block(kind: str) -> tuple[str, str]:
     manuscript. ``select_token`` is the substring an editor should pre-select
     so the user can immediately type over the placeholder.
     """
-    skeleton = _BLOCK_SKELETONS.get(kind, _BLOCK_SKELETONS["card"])
-    token = _BLOCK_TOKENS.get(kind, "")
-    return skeleton, token
+    if kind not in _BLOCK_SKELETONS:
+        raise DesignBlockError(
+            f"unknown design block {kind!r}; the blocks are "
+            f"{sorted(_BLOCK_SKELETONS)}"
+        )
+    return _BLOCK_SKELETONS[kind], _BLOCK_TOKENS[kind]
 
 
 # --- disclosures ----------------------------------------------------------
@@ -320,8 +323,16 @@ def disclosure_block(kind: str = "ai") -> tuple[str, str]:
     The skeleton wraps the preset text in a ``::: {.disclosure}`` fenced div so
     it renders as a quiet, theme-styled note in every app. ``select_token`` is
     the body text an editor should pre-select so the user can immediately type
-    over it. Unknown kinds fall back to the AI-use disclosure.
+    over it.
+
+    Raises:
+        DesignBlockError: Naming the presets, when ``kind`` is not one.
     """
-    _, text = DISCLOSURE_PRESETS.get(kind, DISCLOSURE_PRESETS["ai"])
+    if kind not in DISCLOSURE_PRESETS:
+        raise DesignBlockError(
+            f"unknown disclosure {kind!r}; the presets are "
+            f"{list(DISCLOSURE_PRESETS)}"
+        )
+    _, text = DISCLOSURE_PRESETS[kind]
     skeleton = f"\n::: {{.disclosure}}\n{text}\n:::\n"
     return skeleton, text

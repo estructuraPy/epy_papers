@@ -301,3 +301,18 @@ def test_user_theme_ids_skips_a_file_without_a_layout_name(
     )
     epyson.save_user_theme(_values("Kept"))
     assert epyson.user_theme_ids() == {"kept"}
+
+
+def test_qss_for_builds_a_stylesheet_from_a_declared_theme():
+    theme = epyson.theme_from_identity(_identity("corporate"))
+    qss = epyson.qss_for(theme)
+    assert "QMainWindow" in qss
+    assert theme.qt_palette["Highlight"] in qss
+
+
+def test_qss_for_refuses_a_theme_that_declares_no_window_colour():
+    from epy_papers._core._themes_base import Theme, ThemeDeclarationError
+
+    bare = Theme(id="bare", display_name="Bare", qt_palette={}, css_vars={})
+    with pytest.raises(ThemeDeclarationError, match="'bare'.*'Window'"):
+        epyson.qss_for(bare)

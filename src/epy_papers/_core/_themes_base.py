@@ -5,6 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 
+class ThemeDeclarationError(LookupError):
+    """A theme leaves out a value that something cannot be built without."""
+
+
 @dataclass(frozen=True)
 class Theme:
     """A named visual theme covering both the Qt chrome and the HTML.
@@ -24,6 +28,32 @@ class Theme:
     qt_palette: dict[str, str]
     css_vars: dict[str, str]
     structure_css: str = ""
+
+    def css_var(self, key: str) -> str:
+        """Return the CSS variable ``key`` the theme declares.
+
+        Raises:
+            ThemeDeclarationError: Naming the theme and the variable, when
+                the theme does not declare it.
+        """
+        if key not in self.css_vars:
+            raise ThemeDeclarationError(
+                f"theme {self.id!r} declares no CSS variable {key!r}"
+            )
+        return self.css_vars[key]
+
+    def palette_color(self, role: str) -> str:
+        """Return the Qt palette colour of ``role`` the theme declares.
+
+        Raises:
+            ThemeDeclarationError: Naming the theme and the role, when the
+                theme does not declare it.
+        """
+        if role not in self.qt_palette:
+            raise ThemeDeclarationError(
+                f"theme {self.id!r} declares no palette role {role!r}"
+            )
+        return self.qt_palette[role]
 
     def to_css(self) -> str:
         """Serialise ``css_vars`` as a ``:root { … }`` block."""
