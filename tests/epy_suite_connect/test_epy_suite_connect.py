@@ -19,3 +19,15 @@ def test_get_suite_info_author_defaults_to_empty_string():
     assert not hasattr(epy_papers, "__author__")
     info = get_suite_info()
     assert info["author"] == ""
+
+
+def test_the_version_history_is_the_one_epy_export_publishes():
+    import epy_export.epy_suite_connect as door
+
+    from epy_papers import epy_suite_connect as connect
+
+    assert connect.versions is door.kepy_versions
+    assert connect.content is door.kepy_content
+    assert connect.diff is door.kepy_diff
+    assert connect.restore is door.kepy_restore
+    assert connect.version_diff is door.kepy_version_diff

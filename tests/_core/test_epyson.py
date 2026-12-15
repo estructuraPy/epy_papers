@@ -114,9 +114,14 @@ def test_the_identities_differ_in_structure_and_not_only_in_colour():
     assert "double" in css["classic"]
     assert "double" not in css["handwritten"]
     handwritten_family = handwritten.fonts["table"].family
-    assert f'table, th, td {{ font-family: "{handwritten_family}"' in (
-        css["handwritten"]
-    )
+    assert f'font-family: "{handwritten_family}"' in css["handwritten"]
+
+
+def test_the_structure_is_the_sheet_epy_export_compiles_for_the_identity():
+    from epy_export.epy_suite_connect import identity_css
+
+    theme = epyson.theme_from_identity(_identity("classic"))
+    assert theme.structure_css == identity_css("classic")
 
 
 @pytest.fixture

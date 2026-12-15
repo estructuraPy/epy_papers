@@ -15,13 +15,16 @@ import re
 from pathlib import Path
 from typing import Any
 
+from epy_export.epy_suite_connect import identity_css
 from PySide6.QtGui import QColor, QFont, QPalette
 from PySide6.QtWidgets import QApplication
 
 from epy_papers._core import _loader
-from epy_papers._core import _structure as structure
 from epy_papers._core._themes_base import Theme
 from epy_papers.epy_suite_connect._adapters import docs_bridge
+
+#: Layout heading weight name -> CSS font weight.
+_WEIGHTS: dict[str, int] = {"regular": 400, "bold": 700}
 
 # ---------------------------------------------------------------- utils
 
@@ -173,13 +176,13 @@ def theme_from_identity(identity: docs_bridge.LayoutIdentity) -> Theme:
         "font-family-table": stack("table"),
         "font-family-code": stack("code"),
         "body-size": f"{float(scale['body']['size_pt']):g}pt",
-        "body-weight": str(structure.WEIGHTS["regular"]),
+        "body-weight": str(_WEIGHTS["regular"]),
         "caption-size": f"{float(scale['caption']['size_pt']):g}pt",
     }
     for level in ("h1", "h2", "h3", "h4"):
         css_vars[f"{level}-size"] = f"{float(scale[level]['size_pt']):g}pt"
         css_vars[f"{level}-weight"] = str(
-            structure.WEIGHTS[heads[level]["weight"]]
+            _WEIGHTS[heads[level]["weight"]]
         )
     css_vars.update(_identity_callouts(layout["callouts"], page))
     qt_palette: dict[str, str] = {
@@ -203,7 +206,7 @@ def theme_from_identity(identity: docs_bridge.LayoutIdentity) -> Theme:
         display_name=identity.layout_id.replace("-", " ").title(),
         qt_palette=qt_palette,
         css_vars=css_vars,
-        structure_css=structure.structure_css(layout, fonts),
+        structure_css=identity_css(identity.layout_id),
     )
 
 
