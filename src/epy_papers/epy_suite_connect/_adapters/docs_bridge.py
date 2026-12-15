@@ -38,8 +38,8 @@ ENGINE_ID = "docs"
 IDENTITY_DOOR = "epy_docs.epy_suite_connect"
 """The door through which ePy Docs publishes identities and page formats."""
 
-STANDARD_FORMAT = "standard"
-"""Id of the ordinary page: the one with no composition."""
+DEFAULT_PAGE_FORMAT = "report"
+"""Id of the ordinary page, as the page-format gallery lists it."""
 
 # One condition, one name, matching the rest of the family: a caller
 # cannot know which of two unrelated exception types to catch, so it
@@ -126,49 +126,33 @@ def load_identity(layout_id: str) -> LayoutIdentity:
     return LayoutIdentity(layout_id=layout_id, layout=layout, fonts=fonts)
 
 
-def list_page_formats() -> list[str]:
-    """Return the page formats ePy Docs publishes, standard page first.
+def page_format_columns(format_id: str) -> tuple[int, float] | None:
+    """Return the columns and gutter a flowing page format sets, if any.
 
-    A page format is a document profile that carries a composition
-    (``comic``, ``letter``, ``magazine``, ``memo``, ``quotation``); the
-    ordinary page is :data:`STANDARD_FORMAT`.
-
-    Returns:
-        The ids, in the owner's order.
-
-    Raises:
-        BridgeUnavailableError: When ePy Docs cannot be reached.
-    """
-    door = load_backend(
-        IDENTITY_DOOR, why="list the page formats (compositions)"
-    )
-    composed = [
-        profile_id
-        for profile_id in door.list_document_profile_ids()
-        if "composition" in door.load_document_profile(profile_id)
-    ]
-    return [STANDARD_FORMAT, *composed]
-
-
-def page_format_mode(format_id: str) -> str:
-    """Return the composition mode (``flow``, ``panels``, ``form``).
+    Only a ``flow`` composition (the magazine) lays the body out in
+    columns; the live preview can show that much of a page format. The
+    other formats (panels, forms, the ordinary page) are not columns,
+    so the preview stays the ordinary page and the format is applied at
+    export.
 
     Args:
-        format_id: An id from :func:`list_page_formats`.
+        format_id: A page format id, as the thumbnail gallery lists it.
 
     Returns:
-        The mode, or ``"page"`` for the standard page.
+        ``(columns, gutter_mm)`` of the first grid section, or ``None``
+        when the format is not a flowing one.
 
     Raises:
         BridgeUnavailableError: When ePy Docs cannot be reached.
     """
-    if format_id == STANDARD_FORMAT:
-        return "page"
     door = load_backend(
         IDENTITY_DOOR, why="read the page format (composition)"
     )
-    profile = door.load_document_profile(format_id)
-    return str(profile["composition"]["mode"])
+    composition = door.load_document_profile(format_id).get("composition")
+    if composition is None or composition["mode"] != "flow":
+        return None
+    section = composition["grid"]["sections"][0]
+    return int(section["columns"]), float(section["gutter_mm"])
 
 
 def list_document_types() -> list[str]:

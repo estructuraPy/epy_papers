@@ -184,20 +184,21 @@ def test_identity_is_read_from_the_owner_with_resolved_fonts() -> None:
     assert "regular" in identity.fonts["body"].faces
 
 
-def test_page_formats_are_the_owners_compositions_after_the_standard() -> None:
-    formats = docs_bridge.list_page_formats()
-    assert formats[0] == docs_bridge.STANDARD_FORMAT
-    assert set(formats[1:]) == {
-        "comic",
-        "letter",
-        "magazine",
-        "memo",
-        "quotation",
-    }
+def test_the_default_page_format_is_one_the_gallery_lists() -> None:
+    from epy_export.epy_suite_connect import format_ids
+
+    assert docs_bridge.DEFAULT_PAGE_FORMAT in format_ids()
 
 
-def test_page_format_mode_reads_the_composition() -> None:
-    assert docs_bridge.page_format_mode(docs_bridge.STANDARD_FORMAT) == "page"
-    assert docs_bridge.page_format_mode("comic") == "panels"
-    assert docs_bridge.page_format_mode("magazine") == "flow"
-    assert docs_bridge.page_format_mode("memo") == "form"
+def test_a_flowing_format_declares_its_columns_and_gutter() -> None:
+    columns = docs_bridge.page_format_columns("magazine")
+    assert columns is not None
+    count, gutter_mm = columns
+    assert count >= 2
+    assert gutter_mm > 0
+
+
+def test_a_format_that_is_not_a_flow_has_no_columns_to_preview() -> None:
+    assert docs_bridge.page_format_columns("comic") is None
+    assert docs_bridge.page_format_columns("memo") is None
+    assert docs_bridge.page_format_columns(docs_bridge.DEFAULT_PAGE_FORMAT) is None
