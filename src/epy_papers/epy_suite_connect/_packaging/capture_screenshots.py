@@ -50,8 +50,8 @@ from PySide6.QtWidgets import QApplication, QDialog  # noqa: E402
 from epy_papers._core import _i18n as i18n  # noqa: E402
 from epy_papers._core import _themes as themes  # noqa: E402
 from epy_papers._design._ui.design_block_dialog import DesignBlockDialog  # noqa: E402
-from epy_papers._design._ui.theme_gallery_dialog import (
-    ThemeGalleryDialog,  # noqa: E402
+from epy_papers._design._ui.appearance_dialog import (
+    AppearanceDialog,  # noqa: E402
 )
 from epy_papers._design._ui.app import PaperWindow  # noqa: E402
 
@@ -130,8 +130,14 @@ def capture_dialogs(app: QApplication, win: PaperWindow, suffix: str) -> None:
         ("dlg_design_block", lambda: DesignBlockDialog(win), None),
         (
             "dlg_theme_gallery",
-            lambda: ThemeGalleryDialog(win, current_id="corporate"),
-            (640, 460),
+            lambda: AppearanceDialog(
+                win,
+                identity_id="corporate",
+                format_id=win._page_format,
+                journal_name=None,
+                language=i18n.current_language(),
+            ),
+            (1040, 620),
         ),
     ]
     for stem, factory, size in specs:
