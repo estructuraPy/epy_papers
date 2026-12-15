@@ -74,7 +74,7 @@ def _read_pyproject_version() -> str:
 PKG_NAME = "epy-papers"
 PKG_VERSION = _read_pyproject_version()
 PKG_ARCH = "all"
-MAINTAINER = "Ing. Angel Navarro-Mora M.Sc. <102553393+ingahnavarro@users.noreply.github.com>"
+MAINTAINER = "Ing. Angel Navarro-Mora M.Sc."
 DESCRIPTION_SHORT = (
     "Academic paper editor with journal-compliant draft export"
 )

@@ -6,7 +6,7 @@ language: es
 authors:
   - name: Angel Navarro-Mora
     affiliation: ANM Ingeniería, Cartago, Costa Rica
-    email: 102553393+ingahnavarro@users.noreply.github.com
+    email: name@example.com
     orcid: 0000-0002-0539-7014
     corresponding: true
 abstract:

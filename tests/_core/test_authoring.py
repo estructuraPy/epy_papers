@@ -16,7 +16,7 @@ authors:
   - name: Angel Navarro-Mora
     orcid: 0000-0002-0539-7014
     affiliation: TEC
-    email: a@itcr.ac.cr
+    email: name@example.com
     corresponding: true
   - Second Author
 abstract:

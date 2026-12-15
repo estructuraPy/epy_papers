@@ -7,7 +7,7 @@ BILINGUAL_PAPER = (
     "---\n"
     "title: {en: English title, es: Titulo espanol}\n"
     "language: es\n"
-    "authors: [{name: Real Author, affiliation: TEC, email: a@x.cr, "
+    "authors: [{name: Real Author, affiliation: TEC, email: name@example.com, "
     "corresponding: true, orcid: 0000-0002-0539-7014}]\n"
     "abstract: {en: English abstract., es: Resumen espanol.}\n"
     "keywords: {en: [a, b], es: [c, d]}\n"

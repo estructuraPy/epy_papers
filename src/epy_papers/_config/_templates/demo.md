@@ -3,7 +3,7 @@ title: "Wind-Induced Response of Slender Towers"
 authors:
   - name: Angel Navarro-Mora
     affiliation: ANM Ingeniería, Cartago, Costa Rica
-    email: 102553393+ingahnavarro@users.noreply.github.com
+    email: name@example.com
     corresponding: true
 abstract: "For a slender tower the wind, not gravity, governs the lateral
   design. This note summarizes the dynamic-pressure argument and its

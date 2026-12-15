@@ -12,7 +12,7 @@ authors:
   - name: Angel Navarro-Mora
     orcid: 0000-0002-0539-7014
     affiliation: Escuela de Ingenieria en Construccion, Instituto Tecnologico de Costa Rica
-    email: 102553393+ingahnavarro@users.noreply.github.com
+    email: name@example.com
     corresponding: true
 abstract:
   en: >

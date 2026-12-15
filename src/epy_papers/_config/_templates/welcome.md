@@ -7,7 +7,7 @@ authors:
   - name: "Ing. Angel Navarro-Mora M.Sc."
     orcid: "0000-0002-0539-7014"
     affiliation: "Instituto Tecnologico de Costa Rica"
-    email: "102553393+ingahnavarro@users.noreply.github.com"
+    email: "name@example.com"
     corresponding: true
 abstract:
   en: >
@@ -124,7 +124,7 @@ authors:
   - name: "Ing. Angel Navarro-Mora M.Sc."
     orcid: "0000-0002-0539-7014"
     affiliation: "Instituto Tecnologico de Costa Rica"
-    email: "102553393+ingahnavarro@users.noreply.github.com"
+    email: "name@example.com"
     corresponding: true
 ```
 

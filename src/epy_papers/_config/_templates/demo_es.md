@@ -3,7 +3,7 @@ title: "Respuesta al viento de torres esbeltas"
 authors:
   - name: Angel Navarro-Mora
     affiliation: ANM Ingeniería, Cartago, Costa Rica
-    email: 102553393+ingahnavarro@users.noreply.github.com
+    email: name@example.com
     corresponding: true
 abstract: "En una torre esbelta el viento, no la gravedad, gobierna el
   diseño lateral. Esta nota resume el argumento de la presión dinámica y

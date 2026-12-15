@@ -972,7 +972,7 @@ class PaperTab(QWidget):
             "authors:\n"
             "  - name: Author Name\n"
             "    affiliation: Institution\n"
-            "    email: email@example.com\n"
+            "    email: name@example.com\n"
             "    corresponding: true\n"
             "abstract:\n"
             '  en: "Abstract in English."\n'
@@ -995,7 +995,7 @@ class PaperTab(QWidget):
             "\nauthors:\n"
             "  - name: Author Name\n"
             "    affiliation: Institution\n"
-            "    email: email@example.com\n"
+            "    email: name@example.com\n"
             "    orcid: 0000-0000-0000-0000\n"
             "    corresponding: true\n"
         )

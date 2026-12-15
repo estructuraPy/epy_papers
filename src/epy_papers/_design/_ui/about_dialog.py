@@ -57,7 +57,7 @@ class AboutDialog(QDialog):
         * App name + version label.
         * One-line description.
         * Horizontal separator.
-        * Author block: name (bold), mailto link, org/copyright line.
+        * Author block: name (bold), project link, org/copyright line.
         * Horizontal row with the two org logos side by side.
         * Standard Close button.
 
@@ -119,13 +119,13 @@ class AboutDialog(QDialog):
         author_name_lbl.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         root.addWidget(author_name_lbl)
 
-        email_lbl = QLabel(
-            '<a href="mailto:102553393+ingahnavarro@users.noreply.github.com">'
-            "102553393+ingahnavarro@users.noreply.github.com</a>"
+        project_lbl = QLabel(
+            '<a href="https://github.com/estructuraPy/epy_papers">'
+            "github.com/estructuraPy/epy_papers</a>"
         )
-        email_lbl.setOpenExternalLinks(True)
-        email_lbl.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-        root.addWidget(email_lbl)
+        project_lbl.setOpenExternalLinks(True)
+        project_lbl.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        root.addWidget(project_lbl)
 
         linkedin_lbl = QLabel(
             '<a href="https://www.linkedin.com/in/ahnavarro">'

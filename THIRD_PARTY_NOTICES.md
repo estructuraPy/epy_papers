@@ -44,4 +44,4 @@ These assets are licensed to you **only for use as an integral part of
 unmodified epy_papers distributions**. Extracting, modifying, rebranding, or
 redistributing them separately — in particular for use with other
 manuscript-generation products — requires prior written permission from
-ANM Ingeniería (<102553393+ingahnavarro@users.noreply.github.com>).
+ANM Ingeniería (<https://www.anmingenieria.com/>).

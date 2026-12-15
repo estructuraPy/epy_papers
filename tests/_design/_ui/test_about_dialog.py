@@ -32,7 +32,7 @@ def test_version_label_shows_package_version(qapp):
     assert epy_papers.__version__ in texts
 
 
-def test_author_email_link_present(qapp):
+def test_project_link_present(qapp):
     from PySide6.QtWidgets import QLabel
 
     from epy_papers._design._ui.about_dialog import AboutDialog
@@ -40,7 +40,8 @@ def test_author_email_link_present(qapp):
     dlg = AboutDialog()
     labels = dlg.findChildren(QLabel)
     texts = " ".join(lbl.text() for lbl in labels)
-    assert "102553393+ingahnavarro@users.noreply.github.com" in texts
+    assert "github.com/estructuraPy/epy_papers" in texts
+    assert "@" not in texts
 
 
 def test_close_button_rejects_dialog(qapp):
