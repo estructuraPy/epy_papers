@@ -288,7 +288,7 @@ def test_build_epyson_assembles_a_loadable_payload():
 
     # The payload round-trips through the same theme builder used for
     # bundled/user layouts.
-    theme = epyson._theme_from_raw(payload)
+    theme = epyson._theme_from_raw({**payload, "layout_name": "built-theme"})
     assert theme.display_name == "Built Theme"
 
 

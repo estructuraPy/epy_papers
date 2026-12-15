@@ -329,12 +329,13 @@ def user_theme_ids() -> set[str]:
     for path in _loader.list_user_theme_files(user_themes_dir()):
         try:
             raw = _loader.read_user_theme_json(path)
+            layout_id = raw["layout_name"]
         except (json.JSONDecodeError, OSError, KeyError):
             # One corrupt user theme file among many must not hide the
             # rest -- the same best-effort catalog-assembly pattern as
             # load_all_themes() below.
             continue
-        ids.add(raw["layout_name"])
+        ids.add(layout_id)
     return ids
 
 
