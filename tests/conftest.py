@@ -33,6 +33,22 @@ def fixtures_dir() -> Path:
     return _HERE
 
 
+@pytest.fixture(autouse=True)
+def _temp_files_live_under_tmp_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """Redirect every ``tempfile`` call of a test under its ``tmp_path``.
+
+    The preview tab creates a scratch directory per window; left on the
+    system temp folder, thousands of them filled the drive. Under
+    ``tmp_path`` (itself under ``--basetemp``) nothing can outlive the run.
+    """
+    scratch = tmp_path / "_tempfile_root"
+    scratch.mkdir()
+    monkeypatch.setattr("tempfile.tempdir", str(scratch))
+    yield scratch
+
+
 @pytest.fixture(autouse=True, scope="session")
 def _never_open_a_browser():
     """No test may open a browser tab, whatever it passes for display.

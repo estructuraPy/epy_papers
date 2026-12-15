@@ -6,6 +6,7 @@ import html as _html
 import re
 import shutil
 import tempfile
+import weakref
 from functools import lru_cache
 from importlib import resources
 from pathlib import Path
@@ -194,46 +195,52 @@ img { max-width: 100%; height: auto; }
 """
 
 
-@lru_cache(maxsize=1)
-def _design_css() -> str:
+@lru_cache(maxsize=4)
+def _design_css(format_id: str | None = None) -> str:
     """Theme-driven CSS for the shared design blocks (cards, stats, ...).
 
     Derived from the active identity, structure included, so a big stat,
     card, timeline or agenda inserted in a paper renders with the same
-    vocabulary the slides and reports apps use. Cleared on every theme
+    vocabulary the slides and reports apps use. With ``format_id`` the
+    identity's stylesheet is composed with that page format (its margins
+    and body composition) by the export door. Cleared on every theme
     change.
     """
+    from epy_export.epy_suite_connect import identity_css  # noqa: PLC0415
+
     from epy_papers._core import _themes as _t  # noqa: PLC0415
     from epy_papers._core._design import design_css  # noqa: PLC0415
 
     theme = _t.get(_t.ACTIVE_THEME_ID)
-    return design_css(theme, scope="") + "\n" + theme.structure_css
+    structure = theme.structure_css
+    if structure and format_id is not None:
+        composed = identity_css(theme.id, format_id)
+        if not composed.startswith(structure):
+            raise ValueError(
+                "the door's composed stylesheet no longer extends the "
+                f"identity stylesheet of {theme.id!r}"
+            )
+        # The door writes the page composition for a standalone document
+        # (``body``); the preview keeps the sheet inside ``.page``, so the
+        # body rules are scoped to the page body or the shell itself would
+        # split into columns.
+        structure += re.sub(
+            r"(?m)^body\s*\{",
+            ".page .body-section {",
+            composed[len(structure) :],
+        )
+    return design_css(theme, scope="") + "\n" + structure
 
 
-def _page_format_css(profile: dict | None) -> str:
-    """Return the columns of the active page format, for the live preview.
+def _active_format_id(profile: dict | None) -> str | None:
+    """Return the page format the preview composes, if no journal is set.
 
     A journal selected means the journal's profile alone sets the page
-    geometry, so the page format adds nothing then. Without a journal, a
-    flowing format (the magazine) lays the body out in the columns and
-    gutter its owner declares; the other formats are applied at export
-    and leave the preview as the ordinary page.
+    geometry, so the page format adds nothing then.
     """
     from epy_papers._core import _themes as _t  # noqa: PLC0415
-    from epy_papers.epy_suite_connect._adapters import (  # noqa: PLC0415
-        docs_bridge,
-    )
 
-    if profile:
-        return ""
-    columns = docs_bridge.page_format_columns(_t.ACTIVE_FORMAT_ID)
-    if columns is None:
-        return ""
-    count, gutter_mm = columns
-    return (
-        f".page .body-section {{ column-count: {count};"
-        f" column-gap: {gutter_mm:g}mm; }}"
-    )
+    return None if profile else _t.ACTIVE_FORMAT_ID
 
 
 def _journal_css(profile: dict | None) -> str:
@@ -538,8 +545,7 @@ def _build_preview_faithful(
     css = (
         _journal_css(profile)
         + _BASE_CSS
-        + _design_css()
-        + _page_format_css(profile)
+        + _design_css(_active_format_id(profile))
     )
     if _wants_line_numbers(profile):
         ln_css = _LINE_NUMBER_CSS + _LINE_NUMBER_NOTICE_CSS
@@ -723,8 +729,7 @@ def _build_preview_html(text: str, profile: dict | None = None) -> str:
     css = (
         _journal_css(profile)
         + _BASE_CSS
-        + _design_css()
-        + _page_format_css(profile)
+        + _design_css(_active_format_id(profile))
     )
     fmt_bar = f'<div class="fmt-bar">{_format_summary(profile)}</div>'
     if _wants_line_numbers(profile):
@@ -768,6 +773,7 @@ class PaperTab(QWidget):
         self._render_seq = 0
         self._last_pos = ""
         self._preview_tmp_dir: Path | None = None
+        self._preview_tmp_finalizer: weakref.finalize | None = None
         self._journal_profile: dict | None = None
 
         self.editor = QPlainTextEdit(self)
@@ -915,10 +921,11 @@ class PaperTab(QWidget):
 
     def cleanup_preview_tmp(self) -> None:
         """Delete the temp dir backing the live preview (call on close)."""
-        tmp = getattr(self, "_preview_tmp_dir", None)
-        if tmp is not None:
-            shutil.rmtree(tmp, ignore_errors=True)
-            self._preview_tmp_dir = None
+        finalizer = self._preview_tmp_finalizer
+        if finalizer is not None:
+            finalizer()
+            self._preview_tmp_finalizer = None
+        self._preview_tmp_dir = None
 
     def set_journal(self, profile: dict | None) -> None:
         """Set the active journal profile and re-render to match its format."""
@@ -1187,6 +1194,14 @@ class PaperTab(QWidget):
         if self._preview_tmp_dir is None:
             self._preview_tmp_dir = Path(
                 tempfile.mkdtemp(prefix="epy_papers_preview_")
+            )
+            # Removed on explicit cleanup, on garbage collection of the tab
+            # or at interpreter exit, whichever comes first.
+            self._preview_tmp_finalizer = weakref.finalize(
+                self,
+                shutil.rmtree,
+                self._preview_tmp_dir,
+                ignore_errors=True,
             )
         preview_path = self._preview_tmp_dir / "preview.html"
         preview_path.write_text(html, encoding="utf-8")

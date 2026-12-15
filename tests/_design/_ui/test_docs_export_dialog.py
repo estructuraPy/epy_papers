@@ -64,11 +64,21 @@ def test_it_remembers_in_this_application_scope(
     source = tmp_path / "articulo.md"
     source.write_text("# T\n", encoding="utf-8")
     dialog = _dialog(source)
-    dialog._combo_doctype.setCurrentText("paper")
+    dialog._doc_gallery.set_current_id("paper")
     dialog.persist_settings()
     stored = scratch_settings(ORGANIZATION, "epy_papers")
     assert stored.value("docs_doctype") == "paper"
     assert not (tmp_path / f"{ORGANIZATION}__epy_slides.ini").exists()
+
+
+def test_it_preselects_the_page_format_in_use(
+    qapp, scratch_settings, tmp_path: Path
+) -> None:
+    source = tmp_path / "articulo.md"
+    source.write_text("# T\n", encoding="utf-8")
+    dialog = _dialog(source, page_format="magazine")
+    assert dialog.document_type == "magazine"
+    assert dialog.layout_name == "academic"
 
 
 def test_it_speaks_this_application_language(

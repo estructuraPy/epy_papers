@@ -30,6 +30,19 @@ def test_both_galleries_show_every_published_choice(qapp):
     assert dialog.format_gallery.ids() == format_ids()
 
 
+def test_the_format_gallery_lists_only_what_the_app_can_apply(
+    qapp, monkeypatch
+):
+    from epy_papers.epy_suite_connect._adapters import docs_bridge
+
+    monkeypatch.setattr(
+        docs_bridge, "applicable_page_formats", lambda: ["report", "comic"]
+    )
+    dialog = _dialog(format_id="comic")
+    assert set(dialog.format_gallery.ids()) == {"report", "comic"}
+    assert dialog.format_id() == "comic"
+
+
 def test_the_current_choices_are_preselected(qapp):
     dialog = _dialog(identity_id="technical", format_id="comic")
     assert dialog.identity_id() == "technical"

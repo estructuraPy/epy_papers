@@ -31,6 +31,7 @@ from epy_export import (
     load_backend,
     render,
 )
+from epy_export.epy_suite_connect import format_ids
 
 ENGINE_ID = "docs"
 """The engine this bridge speaks for, as the shared catalogue names it."""
@@ -126,33 +127,18 @@ def load_identity(layout_id: str) -> LayoutIdentity:
     return LayoutIdentity(layout_id=layout_id, layout=layout, fonts=fonts)
 
 
-def page_format_columns(format_id: str) -> tuple[int, float] | None:
-    """Return the columns and gutter a flowing page format sets, if any.
+def applicable_page_formats() -> list[str]:
+    """Return the page formats this application can apply end to end.
 
-    Only a ``flow`` composition (the magazine) lays the body out in
-    columns; the live preview can show that much of a page format. The
-    other formats (panels, forms, the ordinary page) are not columns,
-    so the preview stays the ordinary page and the format is applied at
-    export.
-
-    Args:
-        format_id: A page format id, as the thumbnail gallery lists it.
+    A page format is applicable when the thumbnail gallery lists it (the
+    preview composes it) AND the generic writer builds it as a document
+    kind (the export applies it).
 
     Returns:
-        ``(columns, gutter_mm)`` of the first grid section, or ``None``
-        when the format is not a flowing one.
-
-    Raises:
-        BridgeUnavailableError: When ePy Docs cannot be reached.
+        The format ids, in the gallery's own order.
     """
-    door = load_backend(
-        IDENTITY_DOOR, why="read the page format (composition)"
-    )
-    composition = door.load_document_profile(format_id).get("composition")
-    if composition is None or composition["mode"] != "flow":
-        return None
-    section = composition["grid"]["sections"][0]
-    return int(section["columns"]), float(section["gutter_mm"])
+    writable = set(DOCUMENT_TYPES)
+    return [fmt for fmt in format_ids() if fmt in writable]
 
 
 def list_document_types() -> list[str]:

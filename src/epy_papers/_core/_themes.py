@@ -17,7 +17,7 @@ Public API:
 
 from __future__ import annotations
 
-from epy_export.epy_suite_connect import AppearanceError, format_ids
+from epy_export.epy_suite_connect import AppearanceError
 
 from epy_papers._core._epyson import (
     apply_palette,
@@ -32,6 +32,7 @@ from epy_papers._core._epyson import (
 from epy_papers._core._themes_base import Theme
 from epy_papers.epy_suite_connect._adapters.docs_bridge import (
     DEFAULT_PAGE_FORMAT,
+    applicable_page_formats,
 )
 
 DEFAULT_THEME_ID = "corporate"
@@ -61,10 +62,10 @@ def set_active_format(format_id: str) -> None:
             the shared gallery lists.
     """
     global ACTIVE_FORMAT_ID
-    if format_id not in format_ids():
+    applicable = applicable_page_formats()
+    if format_id not in applicable:
         raise AppearanceError(
-            f"unknown format {format_id!r}; the formats are "
-            f"{list(format_ids())}"
+            f"unknown format {format_id!r}; the formats are {applicable}"
         )
     ACTIVE_FORMAT_ID = format_id
 

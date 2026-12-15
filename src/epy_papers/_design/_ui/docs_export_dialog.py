@@ -107,4 +107,8 @@ class DocsExportDialog(_Shared):
         )
         if self._gallery is not None and identity_id in self._gallery.ids():
             self._gallery.set_current_id(identity_id)
-        self._combo_doctype.setCurrentText(page_format)
+        if (
+            self._doc_gallery is not None
+            and page_format in self._doc_gallery.ids()
+        ):
+            self._doc_gallery.set_current_id(page_format)

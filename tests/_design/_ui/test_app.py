@@ -3266,3 +3266,75 @@ def test_focus_active_editor_without_a_current_tab_does_nothing(
 ):
     monkeypatch.setattr(window, "_current_tab", lambda: None)
     window._focus_active_editor()  # must not raise
+
+
+def test_closing_the_window_removes_every_preview_directory(
+    qapp: QApplication,
+    store,
+    monkeypatch: pytest.MonkeyPatch,
+    _temp_files_live_under_tmp_path: Path,
+):
+    """Opening tabs creates preview dirs; closing the window removes them."""
+    monkeypatch.setattr(
+        app_module, "QSettings", lambda *_a: _ScratchSettings(store)
+    )
+    win = app_module.PaperWindow()
+    win._new_tab()
+    for i in range(win.tabs.count()):
+        win.tabs.widget(i)._render_now()
+    root = _temp_files_live_under_tmp_path
+    assert list(root.glob("epy_papers_preview_*"))
+    win._confirm_close = lambda _tab: True  # type: ignore[method-assign]
+    win.close()
+    assert list(root.glob("epy_papers_preview_*")) == []
+
+
+def test_a_collected_tab_removes_its_preview_directory(
+    qapp: QApplication, _temp_files_live_under_tmp_path: Path
+):
+    """A tab dropped without an explicit cleanup still removes its dir."""
+    import gc  # noqa: PLC0415
+
+    from epy_papers._design._ui.tab import PaperTab  # noqa: PLC0415
+
+    tab = PaperTab()
+    tab._render_now()
+    root = _temp_files_live_under_tmp_path
+    assert len(list(root.glob("epy_papers_preview_*"))) == 1
+    del tab
+    gc.collect()
+    qapp.processEvents()
+    assert list(root.glob("epy_papers_preview_*")) == []
+
+
+@pytest.mark.parametrize(
+    ("language", "fragment"),
+    [("en", "no longer exists"), ("es", "ya no existe")],
+)
+def test_a_stale_saved_theme_is_announced_and_replaced_visibly(
+    window, monkeypatch: pytest.MonkeyPatch, language: str, fragment: str
+):
+    from epy_papers._core import _i18n
+
+    seen = _no_modals(monkeypatch)
+    previous = _i18n.current_language()
+    _i18n.set_language(language)
+    try:
+        window._apply_theme("ghost-theme", persist=False)
+    finally:
+        _i18n.set_language(previous)
+    assert len(seen) == 1
+    kind, text = seen[0]
+    assert kind == "information"
+    assert "ghost-theme" in text
+    assert fragment in text
+    assert window._current_theme.display_name in text
+    assert window._settings.value("theme") == window._current_theme.id
+
+
+def test_a_known_theme_is_applied_without_an_announcement(
+    window, monkeypatch: pytest.MonkeyPatch
+):
+    seen = _no_modals(monkeypatch)
+    window._apply_theme("corporate", persist=False)
+    assert seen == []

@@ -15,7 +15,6 @@ from epy_export.epy_suite_connect import (
     AppHeader,
     HandoffError,
     WorkflowGuide,
-    format_ids,
     identity_ids,
     install_header,
     open_app,
@@ -55,9 +54,11 @@ from epy_papers._core import _i18n as i18n
 # the same Fluent/WinUI appearance as epy_reports / epy_slides regardless of
 # whether the sibling apps are installed alongside it.
 from epy_papers._core import _themes as _themes
+from epy_papers._core._themes_base import Theme
 from epy_papers._design._ui.about_dialog import _load_branding_pixmap
 from epy_papers.epy_suite_connect._adapters.docs_bridge import (
     DEFAULT_PAGE_FORMAT,
+    applicable_page_formats,
 )
 from epy_papers.epy_suite_connect._adapters.docs_bridge import (
     epy_docs_available as docs_available,
@@ -233,7 +234,7 @@ class PaperWindow(QMainWindow):
         )
         self._apply_page_format(
             saved_format
-            if saved_format in format_ids()
+            if saved_format in applicable_page_formats()
             else DEFAULT_PAGE_FORMAT,
             persist=False,
         )
@@ -925,6 +926,9 @@ class PaperWindow(QMainWindow):
             theme = _themes.get(theme_id)
         except Exception:
             return
+        if theme_id and theme_id not in _themes.THEMES:
+            self._announce_stale_theme(theme_id, theme)
+            persist = True
         self._current_theme = theme
         _themes.set_active(theme.id)
         qapp = cast("QApplication", QApplication.instance())
@@ -942,6 +946,17 @@ class PaperWindow(QMainWindow):
             widget = self.tabs.widget(index)
             if isinstance(widget, self._PaperTab):
                 widget.refresh_theme()
+
+    def _announce_stale_theme(self, stale_id: str, applied: Theme) -> None:
+        """Tell the user a saved theme is gone and which one replaces it."""
+        QMessageBox.information(
+            self,
+            i18n.tr("Theme not found"),
+            i18n.tr(
+                "The saved theme '{saved}' no longer exists. "
+                "The theme '{applied}' is applied instead."
+            ).format(saved=stale_id, applied=applied.display_name),
+        )
 
     def _apply_page_format(
         self, format_id: str, *, persist: bool = True
@@ -1876,16 +1891,20 @@ class PaperWindow(QMainWindow):
             self._close_tab_at(index)
 
     def closeEvent(self, event) -> None:  # noqa: N802
-        """Prompt to save every dirty tab before exiting."""
+        """Prompt to save every dirty tab, then drop their preview dirs."""
         from epy_papers._design._ui.tab import PaperTab  # noqa: PLC0415
 
-        for i in range(self.tabs.count()):
-            widget = self.tabs.widget(i)
-            if isinstance(widget, PaperTab) and not self._confirm_close(
-                widget
-            ):
+        paper_tabs = [
+            widget
+            for i in range(self.tabs.count())
+            if isinstance(widget := self.tabs.widget(i), PaperTab)
+        ]
+        for widget in paper_tabs:
+            if not self._confirm_close(widget):
                 event.ignore()
                 return
+        for widget in paper_tabs:
+            widget.cleanup_preview_tmp()
         event.accept()
 
     # ------------------------------------------ drag & drop

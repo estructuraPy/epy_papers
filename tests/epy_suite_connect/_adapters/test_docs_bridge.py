@@ -190,16 +190,18 @@ def test_the_default_page_format_is_one_the_gallery_lists() -> None:
     assert docs_bridge.DEFAULT_PAGE_FORMAT in format_ids()
 
 
-def test_a_flowing_format_declares_its_columns_and_gutter() -> None:
-    columns = docs_bridge.page_format_columns("magazine")
-    assert columns is not None
-    count, gutter_mm = columns
-    assert count >= 2
-    assert gutter_mm > 0
+def test_applicable_formats_are_gallery_formats_the_writer_builds() -> None:
+    from epy_export.epy_suite_connect import format_ids
+
+    applicable = docs_bridge.applicable_page_formats()
+    assert applicable
+    assert set(applicable) <= set(format_ids())
+    assert set(applicable) <= set(docs_bridge.list_document_types())
+    assert docs_bridge.DEFAULT_PAGE_FORMAT in applicable
 
 
-def test_a_format_that_is_not_a_flow_has_no_columns_to_preview() -> None:
-    assert docs_bridge.page_format_columns("comic") is None
-    assert docs_bridge.page_format_columns("memo") is None
-    ordinary = docs_bridge.DEFAULT_PAGE_FORMAT
-    assert docs_bridge.page_format_columns(ordinary) is None
+def test_a_gallery_format_the_writer_cannot_build_is_not_applicable(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(docs_bridge, "DOCUMENT_TYPES", ("report",))
+    assert docs_bridge.applicable_page_formats() == ["report"]

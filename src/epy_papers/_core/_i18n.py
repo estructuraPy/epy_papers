@@ -141,6 +141,12 @@ _ES: dict[str, str] = {
     "Page View": "Vista de página",
     "Choose appearance…": "Elegir apariencia…",
     "Appearance": "Apariencia",
+    "Theme not found": "Tema no encontrado",
+    "The saved theme '{saved}' no longer exists. "
+    "The theme '{applied}' is applied instead.": (
+        "El tema guardado '{saved}' ya no existe. "
+        "Se aplica el tema '{applied}' en su lugar."
+    ),
     "Identity": "Identidad",
     "Page format": "Formato de página",
     (

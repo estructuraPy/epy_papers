@@ -845,28 +845,27 @@ def test_poll_position_without_a_page_does_nothing(tab, monkeypatch):
     tab._poll_position()  # must not raise
 
 
-def test_a_flowing_page_format_sets_the_preview_columns():
-    from epy_papers._core import _themes
-
-    before = _themes.ACTIVE_FORMAT_ID
-    _themes.set_active_format("magazine")
-    try:
-        css = tab_module._page_format_css(None)
-        assert "column-count: 2" in css
-        assert "column-gap: 8mm" in css
-    finally:
-        _themes.set_active_format(before)
+def test_a_flowing_page_format_composes_columns_into_the_design_css():
+    tab_module._design_css.cache_clear()
+    css = tab_module._design_css("magazine")
+    assert "column-count: 2" in css
+    assert "column-gap: 8mm" in css
+    assert ".page .body-section {\n  column-count: 2" in css
+    tab_module._design_css.cache_clear()
 
 
-def test_a_format_that_is_not_a_flow_leaves_the_preview_as_the_page():
-    from epy_papers._core import _themes
+def test_a_format_that_is_not_a_flow_composes_no_columns():
+    tab_module._design_css.cache_clear()
+    css = tab_module._design_css("comic")
+    assert "column-count" not in css
+    assert "2.4pt solid" in css
+    tab_module._design_css.cache_clear()
 
-    before = _themes.ACTIVE_FORMAT_ID
-    _themes.set_active_format("comic")
-    try:
-        assert tab_module._page_format_css(None) == ""
-    finally:
-        _themes.set_active_format(before)
+
+def test_without_a_format_the_design_css_is_the_identity_alone():
+    tab_module._design_css.cache_clear()
+    assert "column-count" not in tab_module._design_css(None)
+    tab_module._design_css.cache_clear()
 
 
 def test_a_journal_alone_sets_the_geometry_whatever_the_format():
@@ -875,9 +874,27 @@ def test_a_journal_alone_sets_the_geometry_whatever_the_format():
     before = _themes.ACTIVE_FORMAT_ID
     _themes.set_active_format("magazine")
     try:
-        assert tab_module._page_format_css({"name": "J"}) == ""
+        assert tab_module._active_format_id({"name": "J"}) is None
+        assert tab_module._active_format_id(None) == "magazine"
     finally:
         _themes.set_active_format(before)
+
+
+def test_a_user_theme_carries_no_structure_to_compose(monkeypatch):
+    import dataclasses
+
+    from epy_papers._core import _themes
+
+    plain = dataclasses.replace(
+        _themes.THEMES["corporate"], id="mine", structure_css=""
+    )
+    monkeypatch.setitem(_themes.THEMES, "mine", plain)
+    monkeypatch.setattr(_themes, "ACTIVE_THEME_ID", "mine")
+    tab_module._design_css.cache_clear()
+    try:
+        assert "column-count" not in tab_module._design_css("magazine")
+    finally:
+        tab_module._design_css.cache_clear()
 
 
 def test_the_preview_html_carries_the_format_columns_without_a_journal():
@@ -890,3 +907,17 @@ def test_the_preview_html_carries_the_format_columns_without_a_journal():
         assert "column-count: 2" in html
     finally:
         _themes.set_active_format(before)
+
+
+def test_a_composed_sheet_that_does_not_extend_the_identity_is_refused(
+    monkeypatch,
+):
+    import epy_export.epy_suite_connect as door
+
+    monkeypatch.setattr(door, "identity_css", lambda *_a: "unrelated")
+    tab_module._design_css.cache_clear()
+    try:
+        with pytest.raises(ValueError, match="no longer extends"):
+            tab_module._design_css("magazine")
+    finally:
+        tab_module._design_css.cache_clear()

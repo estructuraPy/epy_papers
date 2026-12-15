@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 )
 
 from epy_papers._core import _i18n as i18n
+from epy_papers.epy_suite_connect._adapters import docs_bridge
 
 __all__ = ["AppearanceDialog"]
 
@@ -60,7 +61,10 @@ class AppearanceDialog(QDialog):
             "identity", language=language, current_id=identity_id
         )
         self.format_gallery = AppearanceGallery(
-            "format", language=language, current_id=format_id
+            "format",
+            language=language,
+            current_id=format_id,
+            ids=docs_bridge.applicable_page_formats(),
         )
         self.journal_notice = QLabel()
         self.journal_notice.setWordWrap(True)
