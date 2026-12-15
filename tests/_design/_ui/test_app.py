@@ -529,8 +529,12 @@ def test_appearance_gallery_names_the_journal_when_one_is_selected(
         seen["hidden"] = str(self.journal_notice.isHidden())
         return QDialog.DialogCode.Rejected
 
+    # Signals blocked: selecting a journal would re-render every tab
+    # through pandoc, which is not what this test is about.
+    window._journal_combo.blockSignals(True)
     window._journal_combo.clear()
     window._journal_combo.addItem("Test Journal", "test-journal")
+    window._journal_combo.blockSignals(False)
     monkeypatch.setattr(AppearanceDialog, "exec", record)
     window._open_appearance_gallery()
     assert seen["hidden"] == "False"
