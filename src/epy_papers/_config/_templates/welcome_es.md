@@ -437,9 +437,11 @@ La revista seleccionada se persiste entre sesiones.
 
 ## Temas
 
-*View ▸ Theme ▸ Browse themes…* abre una galería de identidades visuales. Elija
-una para dar estilo a la vista previa y a la exportación HTML; el tema elegido se
-recuerda entre sesiones.
+*Ver ▸ Tema ▸ Elegir apariencia…* abre dos galerías de páginas en miniatura: la
+identidad visual y el formato de página. Elija una de cada una para dar estilo a
+la vista previa y a la exportación con epy_docs; las elecciones se recuerdan entre
+sesiones. Con una revista seleccionada, solo su perfil define la geometría del
+borrador de la revista.
 
 ![La galería de temas — elija una identidad visual para la vista previa y la
 exportación HTML.](__SHOT_THEME_GALLERY__)

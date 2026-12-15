@@ -139,7 +139,21 @@ _ES: dict[str, str] = {
     "Select output directory": "Seleccione el directorio de salida",
     # --- View menu ---
     "Page View": "Vista de página",
-    "Browse themes…": "Explorar temas…",
+    "Choose appearance…": "Elegir apariencia…",
+    "Appearance": "Apariencia",
+    "Identity": "Identidad",
+    "Page format": "Formato de página",
+    (
+        "The journal {name} is selected: its profile alone sets the "
+        "geometry of the journal draft (DOCX, LaTeX). The identity and "
+        "the page format apply to the live preview and to the epy_docs "
+        "export."
+    ): (
+        "Se seleccionó la revista {name}: solo su perfil define la "
+        "geometría del borrador de la revista (DOCX, LaTeX). La identidad "
+        "y el formato de página se aplican a la vista previa y a la "
+        "exportación con epy_docs."
+    ),
     # --- Help menu ---
     "User Manual (English)": "Manual de usuario (Inglés)",
     "User Manual (Spanish)": "Manual de usuario (Español)",
@@ -164,8 +178,6 @@ _ES: dict[str, str] = {
     "About epy_papers": "Acerca de epy_papers",
     "Design block": "Bloque de diseño",
     "Choose a design block:": "Elija un bloque de diseño:",
-    "Themes": "Temas",
-    "Choose a theme:": "Elija un tema:",
     "Close": "Cerrar",
     "OK": "Aceptar",
     "Cancel": "Cancelar",

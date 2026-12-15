@@ -431,9 +431,10 @@ The selected journal is persisted across sessions.
 
 ## Themes
 
-*View ▸ Theme ▸ Browse themes…* opens a gallery of visual identities. Pick one
-to style the live preview and the HTML export; the chosen theme is remembered
-across sessions.
+*View ▸ Theme ▸ Choose appearance…* opens two galleries of miniature pages: the
+visual identity and the page format. Pick one of each to style the live preview
+and the epy_docs export; the choices are remembered across sessions. With a
+journal selected, its profile alone sets the geometry of the journal draft.
 
 ![The theme gallery — choose a visual identity for the preview and HTML
 export.](__SHOT_THEME_GALLERY__)

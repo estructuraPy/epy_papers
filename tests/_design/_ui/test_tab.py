@@ -843,3 +843,50 @@ def test_poll_position_without_a_page_does_nothing(tab, monkeypatch):
     """No page object (view torn down) means no JavaScript is scheduled."""
     monkeypatch.setattr(tab.view, "page", lambda: None)
     tab._poll_position()  # must not raise
+
+
+def test_a_flowing_page_format_sets_the_preview_columns():
+    from epy_papers._core import _themes
+
+    before = _themes.ACTIVE_FORMAT_ID
+    _themes.set_active_format("magazine")
+    try:
+        css = tab_module._page_format_css(None)
+        assert "column-count: 2" in css
+        assert "column-gap: 8mm" in css
+    finally:
+        _themes.set_active_format(before)
+
+
+def test_a_format_that_is_not_a_flow_leaves_the_preview_as_the_page():
+    from epy_papers._core import _themes
+
+    before = _themes.ACTIVE_FORMAT_ID
+    _themes.set_active_format("comic")
+    try:
+        assert tab_module._page_format_css(None) == ""
+    finally:
+        _themes.set_active_format(before)
+
+
+def test_a_journal_alone_sets_the_geometry_whatever_the_format():
+    from epy_papers._core import _themes
+
+    before = _themes.ACTIVE_FORMAT_ID
+    _themes.set_active_format("magazine")
+    try:
+        assert tab_module._page_format_css({"name": "J"}) == ""
+    finally:
+        _themes.set_active_format(before)
+
+
+def test_the_preview_html_carries_the_format_columns_without_a_journal():
+    from epy_papers._core import _themes
+
+    before = _themes.ACTIVE_FORMAT_ID
+    _themes.set_active_format("magazine")
+    try:
+        html = tab_module._build_preview_html("# T\n\nBody.\n", None)
+        assert "column-count: 2" in html
+    finally:
+        _themes.set_active_format(before)

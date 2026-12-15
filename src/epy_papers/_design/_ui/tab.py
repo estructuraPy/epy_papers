@@ -210,6 +210,32 @@ def _design_css() -> str:
     return design_css(theme, scope="") + "\n" + theme.structure_css
 
 
+def _page_format_css(profile: dict | None) -> str:
+    """Return the columns of the active page format, for the live preview.
+
+    A journal selected means the journal's profile alone sets the page
+    geometry, so the page format adds nothing then. Without a journal, a
+    flowing format (the magazine) lays the body out in the columns and
+    gutter its owner declares; the other formats are applied at export
+    and leave the preview as the ordinary page.
+    """
+    from epy_papers._core import _themes as _t  # noqa: PLC0415
+    from epy_papers.epy_suite_connect._adapters import (  # noqa: PLC0415
+        docs_bridge,
+    )
+
+    if profile:
+        return ""
+    columns = docs_bridge.page_format_columns(_t.ACTIVE_FORMAT_ID)
+    if columns is None:
+        return ""
+    count, gutter_mm = columns
+    return (
+        f".page .body-section {{ column-count: {count};"
+        f" column-gap: {gutter_mm:g}mm; }}"
+    )
+
+
 def _journal_css(profile: dict | None) -> str:
     """Build page CSS from a journal profile.
 
@@ -509,7 +535,12 @@ def _build_preview_faithful(
 
     paper = Paper(text, base_dir)
     fragment = Renderer(paper.manuscript, profile or {}).to_html_fragment()
-    css = _journal_css(profile) + _BASE_CSS + _design_css()
+    css = (
+        _journal_css(profile)
+        + _BASE_CSS
+        + _design_css()
+        + _page_format_css(profile)
+    )
     if _wants_line_numbers(profile):
         ln_css = _LINE_NUMBER_CSS + _LINE_NUMBER_NOTICE_CSS
         ln_js = _LINE_NUMBER_JS
@@ -689,7 +720,12 @@ def _build_preview_html(text: str, profile: dict | None = None) -> str:
 
     page_title = _html.escape(title_str) if title_str else "epy_papers"
     body_content = "\n".join(parts)
-    css = _journal_css(profile) + _BASE_CSS + _design_css()
+    css = (
+        _journal_css(profile)
+        + _BASE_CSS
+        + _design_css()
+        + _page_format_css(profile)
+    )
     fmt_bar = f'<div class="fmt-bar">{_format_summary(profile)}</div>'
     if _wants_line_numbers(profile):
         ln_css = _LINE_NUMBER_CSS + _LINE_NUMBER_NOTICE_CSS

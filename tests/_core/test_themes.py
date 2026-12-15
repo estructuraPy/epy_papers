@@ -64,3 +64,21 @@ def test_set_active_ignores_an_unregistered_id():
     before = themes.ACTIVE_THEME_ID
     themes.set_active("no-such-theme-id")
     assert before == themes.ACTIVE_THEME_ID
+
+
+def test_set_active_format_remembers_a_published_format():
+    before = themes.ACTIVE_FORMAT_ID
+    try:
+        themes.set_active_format("magazine")
+        assert themes.ACTIVE_FORMAT_ID == "magazine"
+    finally:
+        themes.set_active_format(before)
+
+
+def test_set_active_format_refuses_an_unknown_format_by_name():
+    from epy_export.epy_suite_connect import AppearanceError
+
+    before = themes.ACTIVE_FORMAT_ID
+    with pytest.raises(AppearanceError, match="no-such-format"):
+        themes.set_active_format("no-such-format")
+    assert before == themes.ACTIVE_FORMAT_ID

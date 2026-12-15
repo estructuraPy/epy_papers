@@ -19,7 +19,10 @@ from epy_papers._core import _i18n
 # Keys added by the Spanish UI sweep; all are English-only source strings.
 _SPANISH_SWEEP_KEYS = (
     "Design block…",
-    "Browse themes…",
+    "Choose appearance…",
+    "Appearance",
+    "Identity",
+    "Page format",
     "Add Journal...",
     "Disclosure",
     "Install LaTeX for PDF export",
@@ -31,8 +34,6 @@ _SPANISH_SWEEP_KEYS = (
     "Design block",
     "Choose a design block:",
     "Type paper Markdown here. Preview updates on the right.",
-    "Themes",
-    "Choose a theme:",
 )
 
 

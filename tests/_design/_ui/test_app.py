@@ -461,33 +461,117 @@ def test_apply_theme_without_persist_does_not_touch_settings(
     assert "theme" not in store
 
 
-def test_open_theme_gallery_rejected_leaves_the_theme_unchanged(
+def test_open_appearance_gallery_rejected_changes_nothing(
     window, store: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ):
-    from epy_papers._design._ui.theme_gallery_dialog import ThemeGalleryDialog
+    from epy_papers._design._ui.appearance_dialog import AppearanceDialog
 
-    before = store.get("theme")
+    before = (store.get("theme"), store.get("page_format"))
     monkeypatch.setattr(
-        ThemeGalleryDialog, "exec", lambda self: QDialog.DialogCode.Rejected
+        AppearanceDialog, "exec", lambda self: QDialog.DialogCode.Rejected
     )
-    window._open_theme_gallery()
-    assert store.get("theme") == before
+    window._open_appearance_gallery()
+    assert (store.get("theme"), store.get("page_format")) == before
 
 
-def test_open_theme_gallery_accepted_applies_the_chosen_theme(
+def test_open_appearance_gallery_accepted_applies_identity_and_format(
+    window, store: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+):
+    from epy_papers._design._ui.appearance_dialog import AppearanceDialog
+
+    monkeypatch.setattr(
+        AppearanceDialog, "exec", lambda self: QDialog.DialogCode.Accepted
+    )
+    monkeypatch.setattr(
+        AppearanceDialog, "identity_id", lambda self: "academic"
+    )
+    monkeypatch.setattr(
+        AppearanceDialog, "format_id", lambda self: "magazine"
+    )
+    window._open_appearance_gallery()
+    assert window._current_theme.id == "academic"
+    assert window._page_format == "magazine"
+    assert store["theme"] == "academic"
+    assert store["page_format"] == "magazine"
+    assert app_module._themes.ACTIVE_FORMAT_ID == "magazine"
+
+
+def test_appearance_gallery_opens_on_the_current_choices(
     window, monkeypatch: pytest.MonkeyPatch
 ):
-    from epy_papers._design._ui.theme_gallery_dialog import ThemeGalleryDialog
+    from epy_papers._design._ui.appearance_dialog import AppearanceDialog
 
-    theme_id = next(iter(app_module._themes.THEMES))
+    seen: dict[str, Any] = {}
+
+    def record(self, *args, **kwargs):
+        seen["identity"] = self.identity_id()
+        seen["format"] = self.format_id()
+        seen["notice"] = self.journal_notice.isHidden()
+        return QDialog.DialogCode.Rejected
+
+    window._apply_theme("minimal")
+    window._apply_page_format("memo")
+    monkeypatch.setattr(AppearanceDialog, "exec", record)
+    window._open_appearance_gallery()
+    assert seen["identity"] == "minimal"
+    assert seen["format"] == "memo"
+
+
+def test_appearance_gallery_names_the_journal_when_one_is_selected(
+    window, monkeypatch: pytest.MonkeyPatch
+):
+    from epy_papers._design._ui.appearance_dialog import AppearanceDialog
+
+    seen: dict[str, str] = {}
+
+    def record(self):
+        seen["notice"] = self.journal_notice.text()
+        seen["hidden"] = str(self.journal_notice.isHidden())
+        return QDialog.DialogCode.Rejected
+
+    window._journal_combo.clear()
+    window._journal_combo.addItem("Test Journal", "test-journal")
+    monkeypatch.setattr(AppearanceDialog, "exec", record)
+    window._open_appearance_gallery()
+    assert seen["hidden"] == "False"
+    assert "Test Journal" in seen["notice"]
+
+
+def test_a_custom_theme_opens_the_gallery_on_the_first_identity(
+    window, monkeypatch: pytest.MonkeyPatch
+):
+    from epy_papers._design._ui.appearance_dialog import AppearanceDialog
+
+    seen: dict[str, str] = {}
+
+    def record(self):
+        seen["identity"] = self.identity_id()
+        return QDialog.DialogCode.Rejected
+
     monkeypatch.setattr(
-        ThemeGalleryDialog, "exec", lambda self: QDialog.DialogCode.Accepted
+        window, "_current_theme", app_module._themes.Theme(
+            id="mine", display_name="Mine", qt_palette={}, css_vars={}
+        )
     )
+    monkeypatch.setattr(AppearanceDialog, "exec", record)
+    window._open_appearance_gallery()
+    assert seen["identity"] == app_module.identity_ids()[0]
+
+
+def test_a_stale_saved_page_format_starts_on_the_default(
+    store: dict[str, Any], qapp, monkeypatch: pytest.MonkeyPatch
+):
+    store["page_format"] = "no-such-format"
     monkeypatch.setattr(
-        ThemeGalleryDialog, "selected_theme_id", lambda self: theme_id
+        app_module, "QSettings", lambda *_a: _ScratchSettings(store)
     )
-    window._open_theme_gallery()
-    assert window.theme_actions[theme_id].isChecked()
+    win = app_module.PaperWindow()
+    try:
+        assert win._page_format == app_module.DEFAULT_PAGE_FORMAT
+    finally:
+        any_win: Any = win
+        any_win._confirm_close = lambda _tab: True
+        any_win.close()
 
 
 def test_open_design_block_picker_rejected_inserts_nothing(
@@ -3048,20 +3132,6 @@ def test_apply_theme_without_a_menu_action_for_it_still_applies(window):
     theme_id = next(iter(app_module._themes.THEMES))
     window._apply_theme(theme_id)
     assert window._current_theme.id == theme_id
-
-
-def test_open_theme_gallery_accepted_with_no_choice_changes_nothing(
-    window, monkeypatch: pytest.MonkeyPatch
-):
-    from epy_papers._design._ui.theme_gallery_dialog import ThemeGalleryDialog
-
-    before = window._current_theme.id
-    monkeypatch.setattr(
-        ThemeGalleryDialog, "exec", lambda self: QDialog.DialogCode.Accepted
-    )
-    monkeypatch.setattr(ThemeGalleryDialog, "selected_theme_id", lambda s: "")
-    window._open_theme_gallery()
-    assert window._current_theme.id == before
 
 
 def test_open_design_block_picker_accepted_with_no_kind_inserts_nothing(

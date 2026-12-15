@@ -74,12 +74,27 @@ class DocsExportDialog(_Shared):
     """The family's export dialog, in this application's scope."""
 
     def __init__(
-        self, source_path: Path, parent: QWidget | None = None
+        self,
+        source_path: Path,
+        *,
+        identity_id: str,
+        page_format: str,
+        language: str,
+        parent: QWidget | None = None,
     ) -> None:
-        """Build the dialog and restore what was chosen last time.
+        """Build the dialog on the identity and page format in use.
+
+        What the window has chosen is what the export starts from; it can
+        still be changed here. The page format is the document type the
+        writer is asked for.
 
         Args:
             source_path: Absolute path to the manuscript being exported.
+            identity_id: The identity selected in the application; it is
+                preselected when the gallery shows it.
+            page_format: The page format selected in the application,
+                passed to the writer as the document type.
+            language: ``es`` or ``en``, for the names under the pages.
             parent: Optional Qt parent widget.
         """
         super().__init__(
@@ -87,5 +102,9 @@ class DocsExportDialog(_Shared):
             app_name="epy_papers",
             translate=i18n.tr,
             translate_widget=i18n.translate_widget,
+            language=language,
             parent=parent,
         )
+        if self._gallery is not None and identity_id in self._gallery.ids():
+            self._gallery.set_current_id(identity_id)
+        self._combo_doctype.setCurrentText(page_format)

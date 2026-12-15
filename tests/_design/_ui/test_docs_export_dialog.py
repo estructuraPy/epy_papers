@@ -38,6 +38,16 @@ def scratch_settings(tmp_path, monkeypatch):
     return scratch
 
 
+def _dialog(source: Path, **overrides):
+    values = {
+        "identity_id": "academic",
+        "page_format": "report",
+        "language": "es",
+    }
+    values.update(overrides)
+    return ded.DocsExportDialog(source, **values)
+
+
 def test_it_is_the_family_window(qapp) -> None:
     from epy_export import docs_export_dialog as shared
 
@@ -53,7 +63,7 @@ def test_it_remembers_in_this_application_scope(
 
     source = tmp_path / "articulo.md"
     source.write_text("# T\n", encoding="utf-8")
-    dialog = ded.DocsExportDialog(source)
+    dialog = _dialog(source)
     dialog._combo_doctype.setCurrentText("paper")
     dialog.persist_settings()
     stored = scratch_settings(ORGANIZATION, "epy_papers")
@@ -75,7 +85,7 @@ def test_it_speaks_this_application_language(
     )
     source = tmp_path / "articulo.md"
     source.write_text("# T\n", encoding="utf-8")
-    ded.DocsExportDialog(source)
+    _dialog(source)
     assert seen == ["translated"]
 
 
@@ -98,3 +108,22 @@ def test_the_worker_reaches_this_application_bridge(
     assert seen["layout"] == "academic"
     assert seen["document_type"] == "paper"
     assert seen["output_dir"] == tmp_path / "out"
+
+
+def test_it_starts_on_the_identity_and_page_format_in_use(
+    qapp, scratch_settings, tmp_path: Path
+) -> None:
+    source = tmp_path / "articulo.md"
+    source.write_text("# T\n", encoding="utf-8")
+    dialog = _dialog(source, identity_id="technical", page_format="memo")
+    assert dialog.layout_name == "technical"
+    assert dialog.document_type == "memo"
+
+
+def test_an_identity_the_gallery_does_not_show_leaves_its_own_choice(
+    qapp, scratch_settings, tmp_path: Path
+) -> None:
+    source = tmp_path / "articulo.md"
+    source.write_text("# T\n", encoding="utf-8")
+    dialog = _dialog(source, identity_id="a-custom-theme")
+    assert dialog.layout_name != "a-custom-theme"

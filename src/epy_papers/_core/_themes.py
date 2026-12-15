@@ -17,6 +17,8 @@ Public API:
 
 from __future__ import annotations
 
+from epy_export.epy_suite_connect import AppearanceError, format_ids
+
 from epy_papers._core._epyson import (
     apply_palette,
     build_epyson,
@@ -28,6 +30,9 @@ from epy_papers._core._epyson import (
     user_themes_dir,
 )
 from epy_papers._core._themes_base import Theme
+from epy_papers.epy_suite_connect._adapters.docs_bridge import (
+    DEFAULT_PAGE_FORMAT,
+)
 
 DEFAULT_THEME_ID = "corporate"
 
@@ -42,6 +47,26 @@ def set_active(theme_id: str) -> None:
     global ACTIVE_THEME_ID
     if theme_id in THEMES:
         ACTIVE_THEME_ID = theme_id
+
+
+ACTIVE_FORMAT_ID = DEFAULT_PAGE_FORMAT
+"""The page format whose columns the live preview should show."""
+
+
+def set_active_format(format_id: str) -> None:
+    """Remember the page format that is selected in the window.
+
+    Raises:
+        AppearanceError: Naming the formats, when ``format_id`` is not one
+            the shared gallery lists.
+    """
+    global ACTIVE_FORMAT_ID
+    if format_id not in format_ids():
+        raise AppearanceError(
+            f"unknown format {format_id!r}; the formats are "
+            f"{list(format_ids())}"
+        )
+    ACTIVE_FORMAT_ID = format_id
 
 
 def reload() -> dict[str, Theme]:
@@ -80,6 +105,7 @@ def get(theme_id: str | None) -> Theme:
 
 
 __all__ = [
+    "ACTIVE_FORMAT_ID",
     "ACTIVE_THEME_ID",
     "DEFAULT_THEME_ID",
     "THEMES",
@@ -93,6 +119,7 @@ __all__ = [
     "reload",
     "save_user_theme",
     "set_active",
+    "set_active_format",
     "user_theme_ids",
     "user_themes_dir",
 ]

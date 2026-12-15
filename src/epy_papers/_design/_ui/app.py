@@ -15,6 +15,8 @@ from epy_export.epy_suite_connect import (
     AppHeader,
     HandoffError,
     WorkflowGuide,
+    format_ids,
+    identity_ids,
     install_header,
     open_app,
 )
@@ -54,6 +56,9 @@ from epy_papers._core import _i18n as i18n
 # whether the sibling apps are installed alongside it.
 from epy_papers._core import _themes as _themes
 from epy_papers._design._ui.about_dialog import _load_branding_pixmap
+from epy_papers.epy_suite_connect._adapters.docs_bridge import (
+    DEFAULT_PAGE_FORMAT,
+)
 from epy_papers.epy_suite_connect._adapters.docs_bridge import (
     epy_docs_available as docs_available,
 )
@@ -223,6 +228,15 @@ class PaperWindow(QMainWindow):
             )
         )
         self._apply_theme(saved_theme, persist=False)
+        saved_format = str(
+            self._settings.value("page_format", DEFAULT_PAGE_FORMAT)
+        )
+        self._apply_page_format(
+            saved_format
+            if saved_format in format_ids()
+            else DEFAULT_PAGE_FORMAT,
+            persist=False,
+        )
 
         # Autosave: off by default, the choice persists. ``setChecked``
         # does not emit ``triggered``, so restoring it here neither
@@ -386,8 +400,10 @@ class PaperWindow(QMainWindow):
             )
             self.disclosure_actions.append(d_act)
 
-        self.act_theme_gallery = QAction("Browse themes…", self)
-        self.act_theme_gallery.triggered.connect(self._open_theme_gallery)
+        self.act_theme_gallery = QAction("Choose appearance…", self)
+        self.act_theme_gallery.triggered.connect(
+            self._open_appearance_gallery
+        )
         self.act_new_theme = QAction("New theme.", self)
         self.act_new_theme.triggered.connect(
             lambda: self._open_theme_editor(edit_id=None)
@@ -463,11 +479,17 @@ class PaperWindow(QMainWindow):
         self._build_theme_actions()
 
     def _build_theme_actions(self) -> None:
-        """(Re)create the exclusive group of theme radio actions."""
+        """(Re)create the exclusive group of custom-theme radio actions.
+
+        The identities epy_docs publishes are chosen from the thumbnail
+        gallery, never from a text list; only the user's own themes, which
+        have no miniature page to draw, are listed by name.
+        """
         self.theme_group = QActionGroup(self)
         self.theme_group.setExclusive(True)
         self.theme_actions = {}
-        for theme in _themes.THEMES.values():
+        for theme_id in sorted(_themes.user_theme_ids()):
+            theme = _themes.THEMES[theme_id]
             act = QAction(theme.display_name, self, checkable=True)
             act.setData(theme.id)
             self.theme_group.addAction(act)
@@ -548,12 +570,14 @@ class PaperWindow(QMainWindow):
         self.help_menu.addAction(self.act_about)
 
     def _populate_theme_menu(self) -> None:
-        """Fill the Theme submenu with radio actions + the gallery."""
+        """Fill the Theme submenu: the gallery, then the custom themes."""
         self.theme_sub.clear()
+        self.theme_sub.addAction(self.act_theme_gallery)
+        self.theme_sub.addSeparator()
         for act in self.theme_group.actions():
             self.theme_sub.addAction(act)
-        self.theme_sub.addSeparator()
-        self.theme_sub.addAction(self.act_theme_gallery)
+        if self.theme_group.actions():
+            self.theme_sub.addSeparator()
         self.theme_sub.addAction(self.act_new_theme)
         self.theme_sub.addAction(self.act_edit_theme)
         self.theme_sub.addAction(self.act_delete_theme)
@@ -907,8 +931,8 @@ class PaperWindow(QMainWindow):
         _themes.apply_palette(qapp, theme)
         qapp.setStyleSheet(_themes.qss_for(theme))
         apply_chrome(qapp)
-        if theme.id in self.theme_actions:
-            self.theme_actions[theme.id].setChecked(True)
+        for custom_id, action in self.theme_actions.items():
+            action.setChecked(custom_id == theme.id)
         if persist:
             self._settings.setValue("theme", theme.id)
         from epy_papers._design._ui.tab import _design_css  # noqa: PLC0415
@@ -919,19 +943,40 @@ class PaperWindow(QMainWindow):
             if isinstance(widget, self._PaperTab):
                 widget.refresh_theme()
 
-    def _open_theme_gallery(self) -> None:
-        """Open the theme gallery; apply the chosen theme on accept."""
-        from epy_papers._design._ui.theme_gallery_dialog import (  # noqa: PLC0415
-            ThemeGalleryDialog,
+    def _apply_page_format(
+        self, format_id: str, *, persist: bool = True
+    ) -> None:
+        """Apply a page format to the preview tabs and keep it for export."""
+        _themes.set_active_format(format_id)
+        self._page_format = format_id
+        if persist:
+            self._settings.setValue("page_format", format_id)
+        for index in range(self.tabs.count()):
+            widget = self.tabs.widget(index)
+            if isinstance(widget, self._PaperTab):
+                widget.refresh_theme()
+
+    def _open_appearance_gallery(self) -> None:
+        """Choose the identity and the page format from thumbnails."""
+        from epy_papers._design._ui.appearance_dialog import (  # noqa: PLC0415
+            AppearanceDialog,
         )
 
+        journal_id = self._current_journal_id()
         current = self._current_theme.id
-        dialog = ThemeGalleryDialog(self, current_id=current)
+        dialog = AppearanceDialog(
+            self,
+            identity_id=current if current in identity_ids() else None,
+            format_id=self._page_format,
+            journal_name=(
+                self._journal_combo.currentText() if journal_id else None
+            ),
+            language=i18n.current_language(),
+        )
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
-        theme_id = dialog.selected_theme_id()
-        if theme_id:
-            self._apply_theme(theme_id)
+        self._apply_theme(dialog.identity_id())
+        self._apply_page_format(dialog.format_id())
 
     def _refresh_themes(self, select_id: str | None = None) -> None:
         """Reload bundled and custom themes and rebuild the menu."""
@@ -1485,7 +1530,13 @@ class PaperWindow(QMainWindow):
         if tab.path is None:
             return
 
-        dialog = DocsExportDialog(tab.path, parent=self)
+        dialog = DocsExportDialog(
+            tab.path,
+            identity_id=self._current_theme.id,
+            page_format=self._page_format,
+            language=i18n.current_language(),
+            parent=self,
+        )
         if dialog.exec() != DocsExportDialog.DialogCode.Accepted:
             return
         dialog.persist_settings()
