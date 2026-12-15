@@ -39,19 +39,13 @@ def test_get_falls_back_to_any_registered_theme_when_default_is_missing(
     assert result.id in trimmed
 
 
-def test_get_returns_a_last_resort_empty_theme_when_nothing_is_registered(
+def test_get_refuses_when_nothing_is_registered(
     monkeypatch: pytest.MonkeyPatch,
 ):
-    """The ultimate fallback: every layout file is corrupt/missing.
-
-    The app must still boot (with no colours) rather than raise out of the
-    window constructor.
-    """
+    """No identity published means no theme: it is named, not invented."""
     monkeypatch.setattr(themes, "THEMES", {})
-    result = themes.get("anything")
-    assert result.id == "fallback"
-    assert result.qt_palette == {}
-    assert result.css_vars == {}
+    with pytest.raises(themes.NoThemesError, match="no theme is registered"):
+        themes.get("anything")
 
 
 def test_reload_rescans_and_mutates_the_existing_dict_in_place():

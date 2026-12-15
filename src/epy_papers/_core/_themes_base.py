@@ -14,12 +14,16 @@ class Theme:
         display_name: Label shown in the Theme menu.
         qt_palette: ``QPalette.ColorRole`` name → hex color.
         css_vars: ``--name`` (without dashes) → CSS value.
+        structure_css: The identity's structure (font files, heading,
+            table and callout treatments) as a stylesheet; empty for a
+            user theme, which carries colours and fonts only.
     """
 
     id: str
     display_name: str
     qt_palette: dict[str, str]
     css_vars: dict[str, str]
+    structure_css: str = ""
 
     def to_css(self) -> str:
         """Serialise ``css_vars`` as a ``:root { … }`` block."""

@@ -42,37 +42,81 @@ def test_darken_mixes_toward_black():
 
 
 def test_callout_vars_uses_direct_colors_when_both_are_given():
-    """No bundled layout uses this form (all reference a named palette), but.
-
-    the theme editor a sibling app ships writes it, and this module is shared
-    code -- so this is the only place it is exercised.
-    """
+    """User themes carry direct colours, in either hex or RGB form."""
     callouts = {
         "types": {
             "note": {"bg": "#ABCDEF", "border": [1, 2, 3]},
         }
     }
-    out = epyson._callout_vars(callouts, epyson._palettes())
+    full = {
+        kind: {"bg": "#000000", "border": "#FFFFFF"}
+        for kind in ("tip", "warning", "important", "caution")
+    }
+    out = epyson._callout_vars({"types": {**full, **callouts["types"]}})
     assert out["callout-note-bg"] == "#ABCDEF"
     assert out["callout-note-border"] == "#010203"
+    assert out["callout-tip-bg"] == "#000000"
 
 
-def test_callout_vars_falls_back_to_the_named_palette():
-    out = epyson._callout_vars({}, epyson._palettes())
-    # note has no explicit type entry, so it uses the "blues" fallback.
-    assert "callout-note-bg" in out
-    assert "callout-note-border" in out
+def _identity(layout_id: str):
+    from epy_papers.epy_suite_connect._adapters import docs_bridge
+
+    return docs_bridge.load_identity(layout_id)
 
 
-def test_every_bundled_layout_loads_into_a_valid_theme():
-    from epy_papers._core import _loader
+def _values(name: str, layout_name: str | None = None) -> dict:
+    scales = {
+        role: {"size": 12.0, "weight": "400"}
+        for role in ("h1", "h2", "h3", "h4", "h5", "h6", "text", "caption")
+    }
+    callouts = {
+        kind: {"bg": "#EEEEEE", "border": "#111111"}
+        for kind in ("note", "tip", "warning", "important", "caution")
+    }
+    payload = epyson.build_epyson(
+        {
+            "display_name": name,
+            "page_bg": "#FFFFFF", "text": "#000000", "heading": "#223344",
+            "primary": "#112233", "secondary": "#334455",
+            "border": "#CCCCCC", "code_bg": "#F0F0F0", "mark": "#FFCC00",
+            "text_font": "Arial", "code_font": "Consolas",
+            "scales": scales, "callouts": callouts,
+        }
+    )
+    if layout_name is not None:
+        payload["layout_name"] = layout_name
+    return payload
 
-    for filename in _loader.list_bundled_layout_files():
-        theme = epyson.load_layout_theme(filename)
-        assert theme.id
-        assert theme.display_name
-        assert theme.qt_palette
-        assert theme.css_vars
+
+def test_every_identity_loads_into_a_valid_theme_with_structure():
+    from epy_papers.epy_suite_connect._adapters import docs_bridge
+
+    ids = docs_bridge.list_layouts()
+    assert "corporate" in ids
+    for layout_id in ids:
+        theme = epyson.theme_from_identity(_identity(layout_id))
+        assert theme.id == layout_id
+        assert theme.qt_palette["Window"].startswith("#")
+        assert theme.css_vars["font-family-table"].startswith('"')
+        assert "@font-face" in theme.structure_css
+        assert "h1 {" in theme.structure_css
+
+
+def test_the_identities_differ_in_structure_and_not_only_in_colour():
+    corporate = _identity("corporate")
+    handwritten = _identity("handwritten")
+    classic = _identity("classic")
+    css = {
+        i.layout_id: epyson.theme_from_identity(i).structure_css
+        for i in (corporate, handwritten, classic)
+    }
+    assert "border-bottom: 1.5pt solid" in css["corporate"]
+    assert "double" in css["classic"]
+    assert "double" not in css["handwritten"]
+    handwritten_family = handwritten.fonts["table"].family
+    assert f'table, th, td {{ font-family: "{handwritten_family}"' in (
+        css["handwritten"]
+    )
 
 
 @pytest.fixture
@@ -93,11 +137,7 @@ def test_safe_stem_falls_back_when_nothing_survives():
 def test_save_load_and_list_a_user_theme_round_trips(
     user_themes_dir: Path,
 ):
-    payload = {
-        "display_name": "My Test Theme",
-        "font_families": {"default": {"primary": "Arial"}},
-        "palette": {"page": {"background": [255, 255, 255]}},
-    }
+    payload = _values("My Test Theme")
     theme_id = epyson.save_user_theme(payload)
     assert theme_id == "my-test-theme"
     assert (user_themes_dir / "my-test-theme.epyson").exists()
@@ -116,13 +156,12 @@ def test_user_theme_ids_skips_a_corrupt_file_without_raising(
     (user_themes_dir / "broken.epyson").write_text(
         "{not valid json", encoding="utf-8"
     )
-    good = {"display_name": "Good", "layout_name": "good-one"}
-    epyson.save_user_theme(good)
+    epyson.save_user_theme(_values("Good", "good-one"))
     assert epyson.user_theme_ids() == {"good-one"}
 
 
 def test_delete_user_theme_removes_the_file(user_themes_dir: Path):
-    epyson.save_user_theme({"display_name": "Doomed"})
+    epyson.save_user_theme(_values("Doomed"))
     assert (user_themes_dir / "doomed.epyson").exists()
     epyson.delete_user_theme("doomed")
     assert not (user_themes_dir / "doomed.epyson").exists()
@@ -142,30 +181,12 @@ def test_user_themes_dir_lives_under_app_config_location():
     assert path.parent.name == "epy_papers"
 
 
-def test_load_all_themes_skips_a_corrupt_bundled_layout(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-):
-    real_load = epyson.load_layout_theme
-
-    def _flaky(filename: str):
-        if filename == "corporate.epyson":
-            raise KeyError("simulated corrupt layout")
-        return real_load(filename)
-
-    monkeypatch.setattr(epyson, "load_layout_theme", _flaky)
-    monkeypatch.setattr(epyson, "user_themes_dir", lambda: tmp_path / "none")
-
-    themes = epyson.load_all_themes()
-    assert "corporate" not in themes
-    assert themes  # the other bundled layouts still loaded
-
-
 def test_load_all_themes_skips_a_corrupt_user_theme(
     user_themes_dir: Path,
 ):
     user_themes_dir.mkdir(parents=True)
     (user_themes_dir / "broken.epyson").write_text("nope", encoding="utf-8")
-    epyson.save_user_theme({"display_name": "Fine", "layout_name": "fine"})
+    epyson.save_user_theme(_values("Fine", "fine"))
 
     themes = epyson.load_all_themes()
     assert "fine" in themes
@@ -176,15 +197,13 @@ def test_load_all_themes_user_theme_overrides_a_bundled_id_of_the_same_name(
     user_themes_dir: Path,
 ):
     user_themes_dir.mkdir(parents=True)
-    epyson.save_user_theme(
-        {"display_name": "Overridden Corporate", "layout_name": "corporate"}
-    )
+    epyson.save_user_theme(_values("Overridden Corporate", "corporate"))
     themes = epyson.load_all_themes()
     assert themes["corporate"].display_name == "Overridden Corporate"
 
 
 def test_apply_palette_sets_the_style_font_and_palette(qapp: QApplication):
-    theme = epyson.load_layout_theme("corporate.epyson")
+    theme = epyson.theme_from_identity(_identity("corporate"))
     epyson.apply_palette(qapp, theme)
     assert qapp.font().pointSize() == 10
 
@@ -202,7 +221,7 @@ def test_apply_palette_falls_back_to_segoe_ui_when_variable_text_absent(
     exercise it.
     """
     monkeypatch.setattr(QFont, "family", lambda self: "Arial")
-    theme = epyson.load_layout_theme("corporate.epyson")
+    theme = epyson.theme_from_identity(_identity("corporate"))
     epyson.apply_palette(qapp, theme)  # must not raise
     assert qapp.font().pointSize() == 10
 
@@ -252,11 +271,12 @@ def test_build_epyson_assembles_a_loadable_payload():
         "code_bg": "#EEEEEE",
         "mark": "#FFFF00",
         "scales": {
-            "h1": {"size": 24, "weight": "700"},
-            "text": {"size": 12, "weight": "400"},
+            role: {"size": 24 if role == "h1" else 12, "weight": "400"}
+            for role in ("h1", "h2", "h3", "h4", "h5", "h6", "text", "caption")
         },
         "callouts": {
-            "note": {"bg": "#CCCCFF", "border": "#0000FF"},
+            kind: {"bg": "#CCCCFF", "border": "#0000FF"}
+            for kind in ("note", "tip", "warning", "important", "caution")
         },
     }
     payload = epyson.build_epyson(values)
@@ -268,13 +288,16 @@ def test_build_epyson_assembles_a_loadable_payload():
 
     # The payload round-trips through the same theme builder used for
     # bundled/user layouts.
-    theme = epyson._theme_from_raw(payload, "built-theme")
+    theme = epyson._theme_from_raw(payload)
     assert theme.display_name == "Built Theme"
 
 
-def test_callout_vars_skips_a_type_whose_palette_lacks_both_ends():
-    """A palette with no light or dark step leaves that callout unstyled."""
-    out = epyson._callout_vars(
-        {"types": {"note": {"palette": "bare"}}}, {"bare": {}, "blues": {}}
+def test_user_theme_ids_skips_a_file_without_a_layout_name(
+    user_themes_dir: Path,
+):
+    user_themes_dir.mkdir(parents=True)
+    (user_themes_dir / "nameless.epyson").write_text(
+        "{}", encoding="utf-8"
     )
-    assert "callout-note-bg" not in out
+    epyson.save_user_theme(_values("Kept"))
+    assert epyson.user_theme_ids() == {"kept"}

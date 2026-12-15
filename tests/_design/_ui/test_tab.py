@@ -40,24 +40,13 @@ def test_design_css_normally_returns_real_css():
         tab_module._design_css.cache_clear()
 
 
-def test_design_css_degrades_to_empty_string_when_the_theme_engine_fails(
-    monkeypatch: pytest.MonkeyPatch,
-):
-    """The preview must still render (with no design-block styling) if the.
-
-    shared theme engine cannot be reached, rather than raising out of a
-    keystroke-driven render.
-    """
-    from epy_papers._core import _design
+def test_design_css_carries_the_active_identity_structure():
+    from epy_papers._core import _themes
 
     tab_module._design_css.cache_clear()
-    monkeypatch.setattr(
-        _design,
-        "design_css",
-        lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("no theme")),
-    )
     try:
-        assert tab_module._design_css() == ""
+        css = tab_module._design_css()
+        assert _themes.get(_themes.ACTIVE_THEME_ID).structure_css in css
     finally:
         tab_module._design_css.cache_clear()
 

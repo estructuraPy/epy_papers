@@ -198,18 +198,16 @@ img { max-width: 100%; height: auto; }
 def _design_css() -> str:
     """Theme-driven CSS for the shared design blocks (cards, stats, ...).
 
-    Derived from the default suite theme so a big stat, card, timeline or
-    agenda inserted in a paper renders with the same vocabulary the slides
-    and reports apps use. Returns an empty string if the theme engine is
-    unavailable, so the preview degrades gracefully.
+    Derived from the active identity, structure included, so a big stat,
+    card, timeline or agenda inserted in a paper renders with the same
+    vocabulary the slides and reports apps use. Cleared on every theme
+    change.
     """
-    try:
-        from epy_papers._core import _themes as _t  # noqa: PLC0415
-        from epy_papers._core._design import design_css  # noqa: PLC0415
+    from epy_papers._core import _themes as _t  # noqa: PLC0415
+    from epy_papers._core._design import design_css  # noqa: PLC0415
 
-        return design_css(_t.get(_t.ACTIVE_THEME_ID), scope="")
-    except Exception:
-        return ""
+    theme = _t.get(_t.ACTIVE_THEME_ID)
+    return design_css(theme, scope="") + "\n" + theme.structure_css
 
 
 def _journal_css(profile: dict | None) -> str:

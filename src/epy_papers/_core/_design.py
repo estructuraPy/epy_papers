@@ -60,6 +60,8 @@ def document_css(theme: Theme) -> str:
         " --epy-border: var(--border);"
         " }\n"
         + design_css(theme, scope="")
+        + "\n"
+        + theme.structure_css
     )
 
 

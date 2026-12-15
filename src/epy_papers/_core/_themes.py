@@ -55,12 +55,18 @@ def reload() -> dict[str, Theme]:
     return THEMES
 
 
+class NoThemesError(LookupError):
+    """The catalogue is empty, so there is no theme to answer with."""
+
+
 def get(theme_id: str | None) -> Theme:
     """Return the theme for ``theme_id`` with a safe fallback.
 
     The fallback order is: requested id → :data:`DEFAULT_THEME_ID` →
-    any registered theme. The function never raises so the GUI can
-    boot even if every layout file is corrupt.
+    any registered theme.
+
+    Raises:
+        NoThemesError: When no theme is registered at all.
     """
     if theme_id and theme_id in THEMES:
         return THEMES[theme_id]
@@ -68,12 +74,8 @@ def get(theme_id: str | None) -> Theme:
         return THEMES[DEFAULT_THEME_ID]
     if THEMES:
         return next(iter(THEMES.values()))
-    # Last resort: an empty theme. Lets the app boot without colours.
-    return Theme(
-        id="fallback",
-        display_name="Fallback",
-        qt_palette={},
-        css_vars={},
+    raise NoThemesError(
+        "no theme is registered: ePy Docs published no identity"
     )
 
 
@@ -81,6 +83,7 @@ __all__ = [
     "ACTIVE_THEME_ID",
     "DEFAULT_THEME_ID",
     "THEMES",
+    "NoThemesError",
     "Theme",
     "apply_palette",
     "build_epyson",

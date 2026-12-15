@@ -17,7 +17,10 @@ both are offered.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from epy_export import (
     DOCUMENT_TYPES,
@@ -25,11 +28,18 @@ from epy_export import (
     RenderOptions,
     appearances,
     available,
+    load_backend,
     render,
 )
 
 ENGINE_ID = "docs"
 """The engine this bridge speaks for, as the shared catalogue names it."""
+
+IDENTITY_DOOR = "epy_docs.epy_suite_connect"
+"""The door through which ePy Docs publishes identities and page formats."""
+
+STANDARD_FORMAT = "standard"
+"""Id of the ordinary page: the one with no composition."""
 
 # One condition, one name, matching the rest of the family: a caller
 # cannot know which of two unrelated exception types to catch, so it
@@ -60,6 +70,105 @@ def list_layouts() -> list[str]:
         The nine names, in the family's own order.
     """
     return list(appearances())
+
+
+@dataclass(frozen=True)
+class FontFiles:
+    """The files of one font role, as the identity door resolved them.
+
+    Attributes:
+        family: CSS family name of the role's font.
+        faces: Catalogue style (``regular``, ``bold``, ``italic``,
+            ``bold_italic``) to the verified font file.
+    """
+
+    family: str
+    faces: Mapping[str, Path]
+
+
+@dataclass(frozen=True)
+class LayoutIdentity:
+    """One identity as its owner publishes it: layout and resolved fonts.
+
+    Attributes:
+        layout_id: The identity id.
+        layout: The validated, frozen layout mapping.
+        fonts: Font role to its resolved files.
+    """
+
+    layout_id: str
+    layout: Mapping[str, Any]
+    fonts: Mapping[str, FontFiles]
+
+
+def load_identity(layout_id: str) -> LayoutIdentity:
+    """Read one identity from ePy Docs, the only owner of the layouts.
+
+    Args:
+        layout_id: An id from :func:`list_layouts`.
+
+    Returns:
+        The identity, with every font role resolved to catalogue files.
+
+    Raises:
+        BridgeUnavailableError: Naming what is missing, when ePy Docs
+            cannot be reached.
+    """
+    door = load_backend(
+        IDENTITY_DOOR, why="read the paper identity (layout and fonts)"
+    )
+    layout = door.load_layout(layout_id)
+    resolved = door.resolve_fonts(layout)
+    fonts = {
+        role: FontFiles(family=font.family, faces=dict(font.faces))
+        for role, font in resolved.roles.items()
+    }
+    return LayoutIdentity(layout_id=layout_id, layout=layout, fonts=fonts)
+
+
+def list_page_formats() -> list[str]:
+    """Return the page formats ePy Docs publishes, standard page first.
+
+    A page format is a document profile that carries a composition
+    (``comic``, ``letter``, ``magazine``, ``memo``, ``quotation``); the
+    ordinary page is :data:`STANDARD_FORMAT`.
+
+    Returns:
+        The ids, in the owner's order.
+
+    Raises:
+        BridgeUnavailableError: When ePy Docs cannot be reached.
+    """
+    door = load_backend(
+        IDENTITY_DOOR, why="list the page formats (compositions)"
+    )
+    composed = [
+        profile_id
+        for profile_id in door.list_document_profile_ids()
+        if "composition" in door.load_document_profile(profile_id)
+    ]
+    return [STANDARD_FORMAT, *composed]
+
+
+def page_format_mode(format_id: str) -> str:
+    """Return the composition mode (``flow``, ``panels``, ``form``).
+
+    Args:
+        format_id: An id from :func:`list_page_formats`.
+
+    Returns:
+        The mode, or ``"page"`` for the standard page.
+
+    Raises:
+        BridgeUnavailableError: When ePy Docs cannot be reached.
+    """
+    if format_id == STANDARD_FORMAT:
+        return "page"
+    door = load_backend(
+        IDENTITY_DOOR, why="read the page format (composition)"
+    )
+    profile = door.load_document_profile(format_id)
+    return str(profile["composition"]["mode"])
 
 
 def list_document_types() -> list[str]:

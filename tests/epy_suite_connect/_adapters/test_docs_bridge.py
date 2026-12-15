@@ -174,3 +174,30 @@ def test_the_bridge_never_names_the_engine_itself() -> None:
     source = inspect.getsource(docs_bridge)
     assert "import epy_docs" not in source
     assert "DocumentWriter" not in source
+
+
+def test_identity_is_read_from_the_owner_with_resolved_fonts() -> None:
+    identity = docs_bridge.load_identity("handwritten")
+    assert identity.layout_id == "handwritten"
+    assert identity.layout["layout_id"] == "handwritten"
+    assert identity.fonts["table"].family == identity.fonts["body"].family
+    assert "regular" in identity.fonts["body"].faces
+
+
+def test_page_formats_are_the_owners_compositions_after_the_standard() -> None:
+    formats = docs_bridge.list_page_formats()
+    assert formats[0] == docs_bridge.STANDARD_FORMAT
+    assert set(formats[1:]) == {
+        "comic",
+        "letter",
+        "magazine",
+        "memo",
+        "quotation",
+    }
+
+
+def test_page_format_mode_reads_the_composition() -> None:
+    assert docs_bridge.page_format_mode(docs_bridge.STANDARD_FORMAT) == "page"
+    assert docs_bridge.page_format_mode("comic") == "panels"
+    assert docs_bridge.page_format_mode("magazine") == "flow"
+    assert docs_bridge.page_format_mode("memo") == "form"
