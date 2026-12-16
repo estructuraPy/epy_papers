@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import importlib
+
+import pytest
+
 import epy_papers
 from epy_papers.epy_suite_connect import get_suite_info
 
@@ -31,3 +35,23 @@ def test_the_version_history_is_the_one_epy_export_publishes():
     assert connect.diff is door.kepy_diff
     assert connect.restore is door.kepy_restore
     assert connect.version_diff is door.kepy_version_diff
+
+
+@pytest.mark.parametrize(
+        ("name", "module"),
+    [
+        ("Paper", "epy_papers.paper"),
+        ("available_journals", "epy_papers._core._catalog"),
+    ],
+)
+def test_door_publishes_the_entry_point_the_library_defines(name, module):
+    door = importlib.import_module("epy_papers.epy_suite_connect")
+    defined = getattr(importlib.import_module(module), name)
+    assert getattr(door, name) is defined
+
+
+def test_door_rejects_an_unknown_name():
+    door = importlib.import_module("epy_papers.epy_suite_connect")
+    missing = "not_a_published_name"
+    with pytest.raises(AttributeError):
+        getattr(door, missing)

@@ -18,6 +18,9 @@ under the names the studio already calls.
 
 from __future__ import annotations
 
+import importlib
+from typing import TYPE_CHECKING
+
 from epy_export.epy_suite_connect import kepy_content as content
 from epy_export.epy_suite_connect import kepy_diff as diff
 from epy_export.epy_suite_connect import kepy_restore as restore
@@ -33,18 +36,41 @@ from ._studio import (
 )
 
 __all__ = [
-    "StudioManifest",
+    "available_journals",
     "content",
     "diff",
     "get_suite_info",
     "launch_hint",
     "manifest",
+    "Paper",
     "register",
     "restore",
+    "StudioManifest",
     "unregister",
     "version_diff",
     "versions",
 ]
+
+if TYPE_CHECKING:
+    from epy_papers._core._catalog import available_journals
+    from epy_papers.paper import Paper
+
+_LAZY = {
+    "Paper": "epy_papers.paper",
+    "available_journals": "epy_papers._core._catalog",
+}
+
+
+def __getattr__(name: str) -> object:
+    """Publish the library's public entry points on the door, lazily.
+
+    The classes are imported on first access, so importing the door stays
+    free of Qt and of the heavy modules behind them.
+    """
+    module = _LAZY.get(name)
+    if module is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    return getattr(importlib.import_module(module), name)
 
 
 def get_suite_info() -> dict:
