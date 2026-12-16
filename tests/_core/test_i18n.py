@@ -126,7 +126,7 @@ def test_set_language_fires_every_registered_observer():
     assert _i18n.current_language() == "es"
 
 
-def test_translate_widget_is_a_noop_in_english():
+def test_translate_widget_is_a_noop_in_english(qapp):
     """English never runs the widget walk -- there is nothing to translate."""
     label = QLabel("Save")
     translated: list[str] = []
