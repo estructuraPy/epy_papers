@@ -6,7 +6,7 @@ language: es
 authors:
   - name: "Ing. Angel Navarro-Mora M.Sc."
     orcid: "0000-0002-0539-7014"
-    affiliation: "Instituto Tecnologico de Costa Rica"
+    affiliation: "Instituto Tecnológico de Costa Rica"
     email: "name@example.com"
     corresponding: true
 abstract:
@@ -127,7 +127,7 @@ Cada entrada en la lista `authors` puede incluir:
 authors:
   - name: "Ing. Angel Navarro-Mora M.Sc."
     orcid: "0000-0002-0539-7014"
-    affiliation: "Instituto Tecnologico de Costa Rica"
+    affiliation: "Instituto Tecnológico de Costa Rica"
     email: "name@example.com"
     corresponding: true
 ```
