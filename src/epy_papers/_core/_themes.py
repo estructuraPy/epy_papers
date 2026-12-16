@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from epy_export.epy_suite_connect import AppearanceError
 
+from epy_papers._core._diagrams import DEFAULT_IDENTITY, set_identity
 from epy_papers._core._epyson import (
     apply_palette,
     build_epyson,
@@ -35,7 +36,7 @@ from epy_papers.epy_suite_connect._adapters.docs_bridge import (
     applicable_page_formats,
 )
 
-DEFAULT_THEME_ID = "corporate"
+DEFAULT_THEME_ID = DEFAULT_IDENTITY
 
 THEMES: dict[str, Theme] = load_all_themes()
 
@@ -48,6 +49,7 @@ def set_active(theme_id: str) -> None:
     global ACTIVE_THEME_ID
     if theme_id in THEMES:
         ACTIVE_THEME_ID = theme_id
+        set_identity(theme_id)
 
 
 ACTIVE_FORMAT_ID = DEFAULT_PAGE_FORMAT

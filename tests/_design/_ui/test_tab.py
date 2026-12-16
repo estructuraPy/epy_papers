@@ -921,3 +921,129 @@ def test_a_composed_sheet_that_does_not_extend_the_identity_is_refused(
             tab_module._design_css("magazine")
     finally:
         tab_module._design_css.cache_clear()
+
+
+class _StandInDiagramOwner:
+    """The calls the shared dialog makes of the owner of the vocabulary."""
+
+    def diagram_kinds(self) -> tuple[str, ...]:
+        return ("flow",)
+
+    def diagram_kind_name(self, kind: str, language: str) -> str:
+        return {"es": "Flujo", "en": "Flow"}[language]
+
+    def diagram_sample(self, kind: str, language: str) -> str:
+        return "a -> b"
+
+    def diagram_validate(self, kind: str, source: str) -> None:
+        if not source.strip():
+            raise ValueError("an empty diagram")
+
+    def diagram_html(
+        self, kind: str, source: str, identity_id: str, language: str
+    ) -> str:
+        return f"<figure data-lang='{language}'>{source}</figure>"
+
+
+@pytest.fixture
+def diagram_dialog(monkeypatch: pytest.MonkeyPatch, qapp):
+    """Wire the tab to a stand-in owner and a dialog without a web view.
+
+    Returns the list of dialogs the tab built, so a test reads their title.
+    """
+    from epy_export.epy_suite_connect import DiagramInsertDialog
+    from PySide6.QtWidgets import QDialog, QLabel
+
+    from epy_papers._core import _diagrams
+
+    class _View(QLabel):
+        def setHtml(self, html: str) -> None:  # noqa: N802 - Qt's name
+            self.setText(html)
+
+    built: list[DiagramInsertDialog] = []
+
+    def build(owner, *, language, identity_id, parent):
+        dialog = DiagramInsertDialog(
+            owner,
+            language=language,
+            identity_id=identity_id,
+            view_factory=_View,
+            parent=parent,
+        )
+        built.append(dialog)
+        return dialog
+
+    stand_in = _StandInDiagramOwner()
+    monkeypatch.setattr(tab_module, "DiagramInsertDialog", build)
+    monkeypatch.setattr(tab_module, "diagram_owner", lambda: stand_in)
+    monkeypatch.setattr(_diagrams, "diagram_owner", lambda: stand_in)
+    monkeypatch.setattr(_diagrams, "epy_docs_available", lambda: True)
+    monkeypatch.setattr(
+        DiagramInsertDialog, "exec", lambda self: QDialog.DialogCode.Accepted
+    )
+    return built
+
+
+def test_insert_diagram_inserts_the_owners_fenced_block(tab, diagram_dialog):
+    tab.set_initial_text("", path=None)
+    tab.insert_diagram()
+    assert tab.text() == "\n```flow\na -> b\n```\n"
+
+
+def test_insert_diagram_rejected_inserts_nothing(
+    tab, diagram_dialog, monkeypatch: pytest.MonkeyPatch
+):
+    from epy_export.epy_suite_connect import DiagramInsertDialog
+    from PySide6.QtWidgets import QDialog
+
+    monkeypatch.setattr(
+        DiagramInsertDialog, "exec", lambda self: QDialog.DialogCode.Rejected
+    )
+    tab.set_initial_text("", path=None)
+    tab.insert_diagram()
+    assert tab.text() == ""
+
+
+@pytest.mark.parametrize(
+    ("language", "title"),
+    [("en", "Insert diagram"), ("es", "Insertar diagrama")],
+)
+def test_the_diagram_dialog_speaks_the_apps_language(
+    tab, diagram_dialog, monkeypatch: pytest.MonkeyPatch, language, title
+):
+    from epy_papers._core import _i18n
+
+    monkeypatch.setattr(_i18n, "_lang", language)
+    tab.set_initial_text("", path=None)
+    tab.insert_diagram()
+    assert diagram_dialog[0].windowTitle() == title
+
+
+def test_the_fast_preview_receives_the_expanded_block(diagram_dialog):
+    html = tab_module._build_preview_html(
+        "# T\n\nBody.\n\n```flow\na -> b\n```\n"
+    )
+    assert "<figure data-lang='en'>a -> b</figure>" in html
+    assert "language-flow" not in html
+
+
+def test_the_html_export_receives_the_expanded_block(
+    diagram_dialog, monkeypatch: pytest.MonkeyPatch
+):
+    from epy_papers._core import _renderer
+    from epy_papers._core._authoring import Manuscript
+
+    seen: list[str] = []
+
+    class _Pandoc:
+        def convert_text(self, text: str, **_options: object) -> str:
+            seen.append(text)
+            return ""
+
+    monkeypatch.setattr(
+        _renderer.Renderer, "_require_pandoc", lambda _self: _Pandoc()
+    )
+    src = "---\ntitle: T\nabstract: A.\n---\n\n```flow\na -> b\n```\n"
+    _renderer.Renderer(Manuscript.from_source(src), {}).to_html_fragment()
+    assert "```{=html}" in seen[0]
+    assert "<figure data-lang='en'>a -> b</figure>" in seen[0]

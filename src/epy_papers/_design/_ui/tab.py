@@ -12,6 +12,7 @@ from importlib import resources
 from pathlib import Path
 
 import epy_export
+from epy_export.epy_suite_connect import DiagramInsertDialog, diagram_owner
 from PySide6.QtCore import Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import (
     QDesktopServices,
@@ -24,6 +25,7 @@ from PySide6.QtGui import (
 from PySide6.QtWebEngineCore import QWebEnginePage
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import (
+    QDialog,
     QPlainTextEdit,
     QSplitter,
     QVBoxLayout,
@@ -32,6 +34,7 @@ from PySide6.QtWidgets import (
 
 from epy_papers._core import _i18n as i18n
 from epy_papers._core._authoring import split_front_matter
+from epy_papers._core._diagrams import diagram_identity, inline_html
 
 RENDER_DEBOUNCE_MS = 250
 POS_POLL_MS = 400
@@ -660,6 +663,7 @@ def _build_preview_html(text: str, profile: dict | None = None) -> str:
     )
 
     # --- body HTML ---
+    body_text = inline_html(body_text, i18n.current_language())
     try:
         import markdown
         body_html = markdown.markdown(
@@ -987,6 +991,21 @@ class PaperTab(QWidget):
         """Insert a fenced Python code block skeleton."""
         tmpl = "\n```python\n# code here\n```\n"
         self._insert_raw(tmpl)
+
+    def insert_diagram(self) -> None:
+        """Insert a diagram fence drawn by the one owner of the vocabulary.
+
+        The owner is ePy Docs, reached through ``epy_export``; the dialog
+        is the shared one, themed with the identity the preview uses.
+        """
+        dialog = DiagramInsertDialog(
+            diagram_owner(),
+            language=i18n.current_language(),
+            identity_id=diagram_identity(),
+            parent=self,
+        )
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self._insert_raw("\n" + dialog.markdown())
 
     def insert_design_block(self, kind: str = "stat") -> None:
         """Insert a shared design block (card, big stat, timeline, ...)."""

@@ -8,7 +8,7 @@
 ;
 ; Design decisions:
 ;   - PrivilegesRequired=lowest  -> per-user install; no UAC prompt.
-;     This is intentional: the file-association backend (winreg_assoc.py)
+;     This is intentional: the file-association backend (epy_export's file_association)
 ;     writes to HKCU, which requires the *installing* user's context.
 ;     A per-user install keeps the app directory, the registry work, and
 ;     the user account all consistent.

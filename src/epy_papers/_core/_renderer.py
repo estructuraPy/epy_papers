@@ -28,8 +28,10 @@ import os
 from importlib import resources
 from pathlib import Path
 
+from epy_papers._core import _i18n as i18n
 from epy_papers._core._authoring import Manuscript
 from epy_papers._core._blocks import compose_manuscript
+from epy_papers._core._diagrams import expand
 
 __all__ = ["Renderer", "PandocMissingError"]
 
@@ -271,7 +273,7 @@ class Renderer:
         pypandoc = self._require_pandoc()
         args = self._common_args() + ["--number-sections"]
         return pypandoc.convert_text(
-            self._doc.markdown,
+            expand(self._doc.markdown, i18n.current_language()),
             to="html5",
             format="markdown",
             extra_args=args,
@@ -292,7 +294,7 @@ class Renderer:
             "--mathml",
         ]
         pypandoc.convert_text(
-            self._doc.markdown,
+            expand(self._doc.markdown, i18n.current_language()),
             to="html5",
             format="markdown",
             outputfile=str(out),

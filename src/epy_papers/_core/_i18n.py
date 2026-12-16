@@ -115,6 +115,7 @@ _ES: dict[str, str] = {
     "Insert Citation": "Insertar cita",
     "Insert Code Block": "Insertar bloque de código",
     "Design block…": "Bloque de diseño…",
+    "Insert diagram…": "Insertar diagrama…",
     "Add Journal...": "Agregar revista...",
     # --- Export menu ---
     "Export DOCX...": "Exportar DOCX...",

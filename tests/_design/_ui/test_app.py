@@ -2043,15 +2043,17 @@ def _scratch_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def test_register_reports_a_runtime_error_from_winreg_assoc(
+def test_register_reports_a_runtime_error_from_the_door(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
-    from epy_papers._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association
 
     monkeypatch.setattr(
-        winreg_assoc,
+        file_association,
         "register",
-        lambda **_k: (_ for _ in ()).throw(RuntimeError("locked key")),
+        lambda _assoc, make_default: (_ for _ in ()).throw(
+            RuntimeError("locked key")
+        ),
     )
     assert app_module.main(["--register"]) == 2
     assert "locked key" in capsys.readouterr().err
@@ -2065,16 +2067,18 @@ def test_register_as_default_prints_the_settings_hint_and_opens_it(
     launcher exactly once -- mocked, so no real Settings window opens on the
     machine running the suite.
     """
-    from epy_papers._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association
 
     monkeypatch.setattr(
-        winreg_assoc, "register", lambda **_k: ["registered: X"]
+        file_association,
+        "register",
+        lambda _assoc, make_default: ["registered: X"],
     )
     opened: list[str] = []
     monkeypatch.setattr(
-        winreg_assoc,
+        file_association,
         "open_default_apps_settings",
-        lambda: opened.append("opened") or True,
+        lambda _assoc: opened.append("opened") or True,
     )
     assert app_module.main(["--register", "--as-default"]) == 0
     out = capsys.readouterr().out
@@ -2089,26 +2093,65 @@ def test_register_without_as_default_never_opens_settings(
 
     the hint and the launch are both gated on ``--as-default``.
     """
-    from epy_papers._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association
 
     monkeypatch.setattr(
-        winreg_assoc, "register", lambda **_k: ["registered: X"]
+        file_association,
+        "register",
+        lambda _assoc, make_default: ["registered: X"],
     )
     opened: list[str] = []
     monkeypatch.setattr(
-        winreg_assoc,
+        file_association,
         "open_default_apps_settings",
-        lambda: opened.append("opened") or True,
+        lambda _assoc: opened.append("opened") or True,
     )
     assert app_module.main(["--register"]) == 0
     assert opened == []
 
 
-def test_set_default_success(monkeypatch: pytest.MonkeyPatch):
-    from epy_papers._core import _winreg_assoc as winreg_assoc
+def test_the_association_names_this_app_and_its_manuscript_extensions():
+    assoc = app_module.FILE_ASSOCIATION
+    assert assoc.app_name == "epy_papers"
+    assert assoc.launch_module == "epy_papers"
+    assert assoc.extensions == (".md", ".markdown")
+
+
+def test_the_door_receives_this_apps_association(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    from epy_export.epy_suite_connect import file_association
+
+    seen: list[object] = []
+    monkeypatch.setattr(
+        file_association,
+        "register",
+        lambda assoc, make_default: seen.append(assoc) or ["registered: X"],
+    )
+    assert app_module.main(["--register"]) == 0
+    assert seen == [app_module.FILE_ASSOCIATION]
+
+
+def test_unregister_prints_what_the_door_removed_and_nothing_to_remove(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    from epy_export.epy_suite_connect import file_association
 
     monkeypatch.setattr(
-        winreg_assoc, "open_default_apps_settings", lambda: True
+        file_association, "unregister", lambda _assoc: ["Removed X"]
+    )
+    assert app_module.main(["--unregister"]) == 0
+    assert "Removed X" in capsys.readouterr().out
+    monkeypatch.setattr(file_association, "unregister", lambda _assoc: [])
+    assert app_module.main(["--unregister"]) == 0
+    assert "Nothing to remove." in capsys.readouterr().out
+
+
+def test_set_default_success(monkeypatch: pytest.MonkeyPatch):
+    from epy_export.epy_suite_connect import file_association
+
+    monkeypatch.setattr(
+        file_association, "open_default_apps_settings", lambda _assoc: True
     )
     assert app_module.main(["--set-default"]) == 0
 
@@ -2116,10 +2159,10 @@ def test_set_default_success(monkeypatch: pytest.MonkeyPatch):
 def test_set_default_failure_reports_manual_instructions(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
-    from epy_papers._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association
 
     monkeypatch.setattr(
-        winreg_assoc, "open_default_apps_settings", lambda: False
+        file_association, "open_default_apps_settings", lambda _assoc: False
     )
     assert app_module.main(["--set-default"]) == 2
     assert "Settings -> Apps" in capsys.readouterr().err
@@ -2128,12 +2171,12 @@ def test_set_default_failure_reports_manual_instructions(
 def test_unregister_reports_a_runtime_error(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
-    from epy_papers._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association
 
     monkeypatch.setattr(
-        winreg_assoc,
+        file_association,
         "unregister",
-        lambda: (_ for _ in ()).throw(RuntimeError("no such key")),
+        lambda _assoc: (_ for _ in ()).throw(RuntimeError("no such key")),
     )
     assert app_module.main(["--unregister"]) == 2
     assert "no such key" in capsys.readouterr().err
@@ -3338,3 +3381,49 @@ def test_a_known_theme_is_applied_without_an_announcement(
     seen = _no_modals(monkeypatch)
     window._apply_theme("corporate", persist=False)
     assert seen == []
+
+
+def test_the_paper_menu_offers_insert_diagram(window):
+    assert window.act_insert_diagram in window.paper_menu.actions()
+    assert window.act_insert_diagram.text() == "Insert diagram…"
+
+
+def test_insert_diagram_in_spanish_is_labelled_in_spanish(
+    window, monkeypatch: pytest.MonkeyPatch
+):
+    from epy_papers._core import _i18n
+
+    monkeypatch.setattr(_i18n, "_lang", "en")
+    monkeypatch.setattr(_i18n, "_observers", [window._retranslate_ui])
+    _i18n.set_language("es")
+    assert window.act_insert_diagram.text() == "Insertar diagrama…"
+
+
+def test_insert_diagram_forwards_to_the_active_tab(
+    window, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    tab = window._create_tab()
+    tab.load_file(_write(tmp_path / "p.md"))
+    window.tabs.setCurrentWidget(tab)
+    called: list[str] = []
+    monkeypatch.setattr(tab, "insert_diagram", lambda: called.append("go"))
+    window.act_insert_diagram.trigger()
+    assert called == ["go"]
+
+
+def test_insert_diagram_reports_an_owner_that_cannot_be_reached(
+    window, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from epy_export.epy_suite_connect import DiagramError
+
+    seen = _no_modals(monkeypatch)
+    tab = window._create_tab()
+    tab.load_file(_write(tmp_path / "p.md"))
+    window.tabs.setCurrentWidget(tab)
+
+    def refuse() -> None:
+        raise DiagramError("the diagram owner cannot be imported")
+
+    monkeypatch.setattr(tab, "insert_diagram", refuse)
+    window._insert_diagram()
+    assert seen == [("warning", "the diagram owner cannot be imported")]
