@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+
 import pytest
 
 from epy_papers._core import _diagrams
@@ -120,3 +122,46 @@ def test_inline_html_puts_the_figure_in_as_a_block_of_its_own(
 def test_inline_html_refuses_a_source_the_owner_rejects(owner: _StandInOwner):
     with pytest.raises(ValueError, match="an empty diagram"):
         _diagrams.inline_html("```flow\n\n```\n", "en")
+
+
+class _ImageOwner(_StandInOwner):
+    """The owner that also draws a diagram into an image file."""
+
+    def diagram_write(
+        self, kind: str, source: str, identity_id: str, language: str, path
+    ):
+        path.write_bytes(PNG)
+        return path
+
+
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/"
+    "iZk9HQAAAABJRU5ErkJggg=="
+)
+
+
+@pytest.fixture
+def image_owner(monkeypatch: pytest.MonkeyPatch) -> _ImageOwner:
+    stand_in = _ImageOwner()
+    monkeypatch.setattr(_diagrams, "diagram_image_owner", lambda: stand_in)
+    monkeypatch.setattr(_diagrams, "epy_docs_available", lambda: True)
+    return stand_in
+
+
+def test_expand_images_replaces_the_fence_by_a_link_to_a_drawn_file(
+    image_owner: _ImageOwner, tmp_path
+):
+    out = _diagrams.expand_images(FENCE, "en", tmp_path)
+    assert "```flow" not in out
+    assert f"![]({(tmp_path / 'diagram_1.png').as_posix()})" in out
+    assert (tmp_path / "diagram_1.png").read_bytes() == PNG
+
+
+def test_expand_images_is_unchanged_without_epy_docs(
+    monkeypatch: pytest.MonkeyPatch, tmp_path
+):
+    monkeypatch.setattr(_diagrams, "epy_docs_available", lambda: False)
+    folder = tmp_path / "images"
+    folder.mkdir()
+    assert _diagrams.expand_images(FENCE, "en", folder) == FENCE
+    assert list(folder.iterdir()) == []

@@ -183,3 +183,82 @@ def test_a_missing_vendor_directory_is_refused_by_name(tmp_path, monkeypatch):
     )
     with pytest.raises(FileNotFoundError, match="_config/_vendor"):
         renderer._latex_dir()
+
+
+# -- diagram fences: one test per output route -----------------------------
+
+DIAGRAM_MS = SIMPLE + "\n```flow\na -> b\n```\n"
+
+
+@pytest.fixture
+def diagrams(monkeypatch):
+    """Stand in for the owner of the vocabulary on every route."""
+    from tests._core.test_diagrams import PNG, _ImageOwner
+
+    class _Owner(_ImageOwner):
+        def diagram_html(self, kind, source, identity_id, language):
+            return "<figure class='drawn'>DRAWN</figure>"
+
+    from epy_papers._core import _diagrams
+
+    owner = _Owner()
+    monkeypatch.setattr(_diagrams, "diagram_owner", lambda: owner)
+    monkeypatch.setattr(_diagrams, "diagram_image_owner", lambda: owner)
+    monkeypatch.setattr(_diagrams, "epy_docs_available", lambda: True)
+    return PNG
+
+
+def test_html_draws_a_diagram_fence_through_the_owner(tmp_path, diagrams):
+    out = ep.Paper(DIAGRAM_MS).to_draft(
+        "generic-manuscript", tmp_path / "d.html", fmt="html"
+    )
+    text = out.read_text(encoding="utf-8")
+    assert "DRAWN" in text and "a -&gt; b" not in text
+
+
+def test_docx_embeds_the_drawn_diagram_not_the_code(tmp_path, diagrams):
+    import zipfile
+
+    out = ep.Paper(DIAGRAM_MS).to_draft(
+        "generic-manuscript", tmp_path / "d.docx", fmt="docx"
+    )
+    with zipfile.ZipFile(out) as z:
+        names = z.namelist()
+        body = z.read("word/document.xml").decode("utf-8")
+    assert any(n.startswith("word/media/") for n in names)
+    assert "a -&gt; b" not in body
+
+
+def test_latex_links_the_drawn_diagram_and_keeps_its_file(tmp_path, diagrams):
+    out = ep.Paper(DIAGRAM_MS).to_draft(
+        "generic-manuscript", tmp_path / "d.tex", fmt="tex"
+    )
+    assert "includegraphics" in out.read_text(encoding="utf-8")
+    assert (tmp_path / "d_diagrams" / "diagram_1.png").read_bytes() == diagrams
+
+
+def test_latex_without_a_diagram_leaves_no_folder(tmp_path):
+    ep.Paper(SIMPLE).to_draft(
+        "generic-manuscript", tmp_path / "d.tex", fmt="tex"
+    )
+    assert not (tmp_path / "d_diagrams").exists()
+
+
+def test_pdf_hands_the_drawn_diagram_to_pandoc(
+    tmp_path, diagrams, monkeypatch
+):
+    from epy_papers._core import _latex
+
+    seen: list[str] = []
+
+    class _Pandoc:
+        @staticmethod
+        def convert_text(text, **_options):
+            seen.append(text)
+
+    monkeypatch.setattr(_latex, "find_engine", lambda: "xelatex")
+    monkeypatch.setattr(Renderer, "_require_pandoc", lambda self: _Pandoc)
+    from epy_papers._core._authoring import Manuscript
+
+    Renderer(Manuscript.from_source(DIAGRAM_MS), {}).to_pdf(tmp_path / "d.pdf")
+    assert "```flow" not in seen[0] and "diagram_1.png" in seen[0]

@@ -25,13 +25,14 @@ Layout overrides driven by the profile:
 from __future__ import annotations
 
 import os
+import tempfile
 from importlib import resources
 from pathlib import Path
 
 from epy_papers._core import _i18n as i18n
 from epy_papers._core._authoring import Manuscript
 from epy_papers._core._blocks import compose_manuscript
-from epy_papers._core._diagrams import expand
+from epy_papers._core._diagrams import expand, expand_images
 
 __all__ = ["Renderer", "PandocMissingError"]
 
@@ -224,13 +225,16 @@ class Renderer:
             self.notes.append(
                 "Reference DOCX not bundled; using Pandoc default styles."
             )
-        pypandoc.convert_text(
-            self._doc.markdown,
-            to="docx",
-            format="markdown",
-            outputfile=str(out),
-            extra_args=args,
-        )
+        with tempfile.TemporaryDirectory(prefix="epy_papers_diag_") as tmp:
+            pypandoc.convert_text(
+                expand_images(
+                    self._doc.markdown, i18n.current_language(), Path(tmp)
+                ),
+                to="docx",
+                format="markdown",
+                outputfile=str(out),
+                extra_args=args,
+            )
         return out
 
     def _latex_args(self, output_dir: Path | None = None) -> list[str]:
@@ -305,13 +309,17 @@ class Renderer:
     def to_latex(self, out: Path) -> Path:
         """Render a LaTeX submission manuscript."""
         pypandoc = self._require_pandoc()
+        folder = out.parent / f"{out.stem}_diagrams"
+        folder.mkdir(parents=True, exist_ok=True)
         pypandoc.convert_text(
-            self._doc.markdown,
+            expand_images(self._doc.markdown, i18n.current_language(), folder),
             to="latex",
             format="markdown",
             outputfile=str(out),
             extra_args=self._latex_args(output_dir=out.parent),
         )
+        if not any(folder.iterdir()):
+            folder.rmdir()
         return out
 
     def to_pdf(self, out: Path) -> Path:
@@ -349,13 +357,18 @@ class Renderer:
         previous = os.environ.get("TEXINPUTS")
         os.environ["TEXINPUTS"] = f"{latex_dir}{os.pathsep}{previous or ''}"
         try:
-            pypandoc.convert_text(
-                self._doc.markdown,
-                to="pdf",
-                format="markdown",
-                outputfile=str(out),
-                extra_args=args,
-            )
+            with tempfile.TemporaryDirectory(
+                prefix="epy_papers_diag_"
+            ) as tmp:
+                pypandoc.convert_text(
+                    expand_images(
+                        self._doc.markdown, i18n.current_language(), Path(tmp)
+                    ),
+                    to="pdf",
+                    format="markdown",
+                    outputfile=str(out),
+                    extra_args=args,
+                )
         finally:
             if previous is None:
                 os.environ.pop("TEXINPUTS", None)

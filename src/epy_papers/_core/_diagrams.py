@@ -9,9 +9,13 @@ diagram vocabulary, so a fence is left as the code block it is there.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from epy_export.epy_suite_connect import (
+    diagram_image_owner,
     diagram_owner,
     expand_diagram_blocks,
+    expand_diagram_blocks_as_images,
     find_diagram_blocks,
     identity_ids,
 )
@@ -96,3 +100,28 @@ def inline_html(markdown: str, language: str) -> str:
         cursor = block.end
     out.append(markdown[cursor:])
     return "".join(out)
+
+
+def expand_images(markdown: str, language: str, folder: Path) -> str:
+    """Replace every diagram fence by an image link to a file in ``folder``.
+
+    For the routes that carry no HTML (Word, LaTeX source and the PDF built
+    from it): a fence would otherwise stay as the code block it is.
+
+    Args:
+        markdown: The manuscript Markdown.
+        language: ``"es"`` or ``"en"``, the language of the drawing's text.
+        folder: An existing folder where the images are written.
+
+    Returns:
+        The Markdown with each diagram fence an image link; unchanged when
+        ePy Docs is not available on this machine.
+
+    Raises:
+        DiagramError: Naming the line and kind of a fence the owner rejects.
+    """
+    if not epy_docs_available():
+        return markdown
+    return expand_diagram_blocks_as_images(
+        markdown, diagram_image_owner(), diagram_identity(), language, folder
+    )
