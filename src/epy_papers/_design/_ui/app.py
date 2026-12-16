@@ -226,6 +226,7 @@ class PaperWindow(QMainWindow):
 
         self.setStatusBar(QStatusBar(self))
 
+        self._theme_store = PapersThemeStore()
         self._build_actions()
         self._build_menu()
         self._build_toolbar()
@@ -492,7 +493,8 @@ class PaperWindow(QMainWindow):
             language=i18n.current_language(),
             on_apply=lambda theme_id: self._apply_theme(theme_id),
             parent=self,
-            store=PapersThemeStore(),
+            store=self._theme_store,
+            theme_radios=False,
         )
         self.theme_menu = QMenu("Themes", self)
 
@@ -549,9 +551,11 @@ class PaperWindow(QMainWindow):
         self.guide_action = self.guide_dock.toggleViewAction()
         self.guide_action.setText(i18n.tr("Step by step"))
         self.view_menu.addAction(self.guide_action)
-        self.view_menu.addAction(self.act_theme_gallery)
         self.view_menu.addMenu(self.theme_menu)
-        self.theme_controller.attach(self.theme_menu)
+        self.theme_menu.addAction(self.act_theme_gallery)
+        self.theme_controller.attach(
+            self.theme_menu, keep=(self.act_theme_gallery,)
+        )
         self.view_menu.addSeparator()
         self.language_menu = self.view_menu.addMenu("Language")
         for act in self.lang_group.actions():
@@ -920,8 +924,6 @@ class PaperWindow(QMainWindow):
         _themes.apply_palette(qapp, theme)
         qapp.setStyleSheet(_themes.qss_for(theme))
         apply_chrome(qapp)
-        for theme_id_, action in self.theme_controller.actions.items():
-            action.setChecked(theme_id_ == theme.id)
         if persist:
             self._settings.setValue("theme", theme.id)
         from epy_papers._design._ui.tab import _design_css  # noqa: PLC0415

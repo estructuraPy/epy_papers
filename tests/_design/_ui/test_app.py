@@ -1756,38 +1756,28 @@ def _accepting_editor(name: str | None):
     return fake_exec
 
 
-def test_the_theme_menu_offers_every_identity_and_custom_theme(window):
-    from epy_export.epy_suite_connect import identity_ids
-
-    controller = window.theme_controller
-    assert set(controller.actions) == set(controller.store.ids())
-    assert set(identity_ids()) <= set(controller.actions)
+def test_the_theme_menu_lists_no_radio_for_the_identities(window):
+    """The appearance gallery replaces the radio list of identities."""
+    assert window.theme_controller.actions == {}
 
 
-def test_the_theme_menu_ticks_the_applied_theme(window):
+def test_choosing_a_theme_through_the_controller_applies_it(window):
     target = next(
-        i for i in window.theme_controller.actions
+        i for i in window.theme_controller.store.ids()
         if i != window._current_theme.id
     )
-    window._apply_theme(target, persist=False)
-    actions = window.theme_controller.actions
-    ticked = [i for i, a in actions.items() if a.isChecked()]
-    assert ticked == [target]
-
-
-def test_choosing_a_theme_in_the_menu_applies_it(window):
-    target = next(
-        i for i in window.theme_controller.actions
-        if i != window._current_theme.id
-    )
-    window.theme_controller.actions[target].trigger()
+    window.theme_controller.apply(target)
     assert window._current_theme.id == target
+    assert window.theme_controller.current() == target
 
 
-def test_the_theme_menu_lives_in_the_view_menu(window):
-    actions = window.view_menu.actions()
-    assert window.act_theme_gallery in actions
-    assert window.theme_menu.menuAction() in actions
+def test_the_gallery_action_heads_the_theme_menu_and_survives_a_rebuild(
+    window,
+):
+    assert window.theme_menu.actions()[0] is window.act_theme_gallery
+    window.theme_controller.populate()
+    assert window.theme_menu.actions()[0] is window.act_theme_gallery
+    assert window.theme_menu.menuAction() in window.view_menu.actions()
 
 
 def test_a_new_theme_is_saved_by_the_shared_editor_and_selected(
@@ -1804,7 +1794,7 @@ def test_a_new_theme_is_saved_by_the_shared_editor_and_selected(
     assert "my-theme" in themes.THEMES
     assert window._current_theme.id == "my-theme"
     assert window._current_theme.display_name == "My Theme"
-    assert "my-theme" in window.theme_controller.actions
+    assert "my-theme" in window.theme_controller.store.ids()
 
 
 def test_a_cancelled_editor_saves_nothing(window, user_dir):
@@ -3036,9 +3026,7 @@ def test_theme_and_journal_changes_skip_a_tab_that_is_not_a_papertab(window):
     window._apply_journal_to_tabs()  # must not raise on the plain widget
 
 
-def test_apply_theme_without_a_menu_action_for_it_still_applies(window):
-    """A registered theme with no radio action is applied and persisted."""
-    window.theme_controller.actions.clear()
+def test_apply_theme_applies_and_persists_a_registered_theme(window):
     theme_id = next(iter(app_module._themes.THEMES))
     window._apply_theme(theme_id)
     assert window._current_theme.id == theme_id
