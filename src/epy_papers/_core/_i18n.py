@@ -39,17 +39,17 @@ _ES: dict[str, str] = {
     "Journal": "Revista",
     "Review": "Revisar",
     "Follow the manuscript from source to export.":
-        "Siga el manuscrito desde el origen hasta la exportacion.",
-    "Create or open a manuscript.":
-        "Cree o abra un manuscrito.",
-    "Write the paper; its preview updates on the right.":
-        "Escriba el articulo; su vista previa se actualiza a la derecha.",
+        "Siga el manuscrito desde el origen hasta la exportación.",
+    "Start a new manuscript here, or open one from the File menu.":
+        "Inicie un manuscrito nuevo aquí o abra uno desde el menú Archivo.",
+    "Write the paper; the preview updates as you type.":
+        "Escriba el artículo; la vista previa se actualiza mientras escribe.",
     "Choose the journal profile the manuscript follows.":
         "Elija el perfil de revista que sigue el manuscrito.",
-    "Run the validation and read its findings.":
-        "Ejecute la validacion y lea sus resultados.",
-    "Export the manuscript to PDF, DOCX or LaTeX.":
-        "Exporte el manuscrito a PDF, DOCX o LaTeX.",
+    "Run the validation and fix each finding it lists.":
+        "Ejecute la validación y corrija cada hallazgo que liste.",
+    "Export the manuscript to PDF; DOCX and LaTeX are in the File menu.":
+        "Exporte el manuscrito a PDF; DOCX y LaTeX están en el menú Archivo.",
     # --- top-level menus (with & accelerator) ---
     "&File": "&Archivo",
     "&Text": "&Texto",
