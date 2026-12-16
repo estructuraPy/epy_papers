@@ -22,10 +22,10 @@ from epy_export.epy_suite_connect import AppearanceError
 from epy_papers._core._diagrams import DEFAULT_IDENTITY, set_identity
 from epy_papers._core._epyson import (
     apply_palette,
-    build_epyson,
     delete_user_theme,
     load_all_themes,
     qss_for,
+    read_user_themes,
     save_user_theme,
     user_theme_ids,
     user_themes_dir,
@@ -115,10 +115,10 @@ __all__ = [
     "NoThemesError",
     "Theme",
     "apply_palette",
-    "build_epyson",
     "delete_user_theme",
     "get",
     "qss_for",
+    "read_user_themes",
     "reload",
     "save_user_theme",
     "set_active",

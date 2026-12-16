@@ -4,6 +4,7 @@ import threading
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from PySide6.QtCore import QThread, QTimer
@@ -1557,11 +1558,11 @@ def test_open_updates_opens_the_release_page(
     assert calls == [("epy_papers", window)]
 
 
-def test_set_default_theme_remembers_the_current_theme(
+def test_the_menu_default_remembers_the_current_theme(
     window, store: dict[str, Any]
 ):
-    """The default-theme action persists the active theme id."""
-    window._set_default_theme()
+    """The shared menu's default entry persists the active theme id."""
+    window.theme_controller.set_default()
     assert store["theme_default"] == window._current_theme.id
 
 
@@ -1730,305 +1731,167 @@ def test_open_path_warns_when_a_zepy_package_is_broken(
     assert window.tabs.count() == before
 
 
-def test_refresh_themes_selects_the_given_id(window):
-    target = next(iter(app_module._themes.THEMES))
-    window._refresh_themes(select_id=target)
+@pytest.fixture
+def user_dir(tmp_path, monkeypatch):
+    """Keep the custom themes of a test in its own folder."""
+    from epy_papers._core import _epyson
+
+    target = tmp_path / "themes"
+    monkeypatch.setattr(_epyson, "user_themes_dir", lambda: target)
+    return target
+
+
+def _accepting_editor(name: str | None):
+    """Return a stand-in for the editor's ``exec`` that accepts it.
+
+    Args:
+        name: Typed into the name field first; ``None`` leaves it as is.
+    """
+
+    def fake_exec(self):
+        if name is not None:
+            self.name_edit.setText(name)
+        return QDialog.DialogCode.Accepted
+
+    return fake_exec
+
+
+def test_the_theme_menu_offers_every_identity_and_custom_theme(window):
+    from epy_export.epy_suite_connect import identity_ids
+
+    controller = window.theme_controller
+    assert set(controller.actions) == set(controller.store.ids())
+    assert set(identity_ids()) <= set(controller.actions)
+
+
+def test_the_theme_menu_ticks_the_applied_theme(window):
+    target = next(
+        i for i in window.theme_controller.actions
+        if i != window._current_theme.id
+    )
+    window._apply_theme(target, persist=False)
+    actions = window.theme_controller.actions
+    ticked = [i for i, a in actions.items() if a.isChecked()]
+    assert ticked == [target]
+
+
+def test_choosing_a_theme_in_the_menu_applies_it(window):
+    target = next(
+        i for i in window.theme_controller.actions
+        if i != window._current_theme.id
+    )
+    window.theme_controller.actions[target].trigger()
     assert window._current_theme.id == target
 
 
-def test_refresh_themes_retranslates_when_language_is_spanish(
+def test_the_theme_menu_lives_in_the_view_menu(window):
+    actions = window.view_menu.actions()
+    assert window.act_theme_gallery in actions
+    assert window.theme_menu.menuAction() in actions
+
+
+def test_a_new_theme_is_saved_by_the_shared_editor_and_selected(
+    window, user_dir
+):
+    from epy_export.epy_suite_connect import ThemeEditorDialog
+
+    from epy_papers._core import _themes as themes
+
+    editor = _accepting_editor("My Theme")
+    with patch.object(ThemeEditorDialog, "exec", editor):
+        window.theme_controller.create()
+    assert (user_dir / "my-theme.epyson").is_file()
+    assert "my-theme" in themes.THEMES
+    assert window._current_theme.id == "my-theme"
+    assert window._current_theme.display_name == "My Theme"
+    assert "my-theme" in window.theme_controller.actions
+
+
+def test_a_cancelled_editor_saves_nothing(window, user_dir):
+    from epy_export.epy_suite_connect import ThemeEditorDialog
+
+    before = window._current_theme.id
+    with patch.object(
+        ThemeEditorDialog, "exec", lambda self: QDialog.DialogCode.Rejected
+    ):
+        window.theme_controller.create()
+    assert not user_dir.exists()
+    assert window._current_theme.id == before
+
+
+def test_a_save_that_cannot_be_written_is_shown(
+    window, user_dir, monkeypatch
+):
+    from epy_export.epy_suite_connect import ThemeEditorDialog
+
+    from epy_papers._core import _themes as themes
+
+    def refuse(*args, **kwargs):
+        raise OSError("the folder is read-only")
+
+    shown = []
+    monkeypatch.setattr(themes, "save_user_theme", refuse)
+    monkeypatch.setattr(
+        QMessageBox,
+        "warning",
+        staticmethod(lambda *a: shown.append(str(a[2]))),
+    )
+    with patch.object(ThemeEditorDialog, "exec", _accepting_editor("Any")):
+        window.theme_controller.create()
+    assert shown == ["the folder is read-only"]
+
+
+def test_a_custom_theme_is_edited_in_place(window, user_dir):
+    from epy_export.epy_suite_connect import ThemeEditorDialog
+
+    from epy_papers._core import _themes as themes
+
+    store = window.theme_controller.store
+    first = next(iter(themes.THEMES))
+    store.save(
+        "Mine", store.palette(first), theme_id=None, document_layout=first,
+        typography=None, callouts=None,
+    )
+    editor = _accepting_editor("Mine Renamed")
+    with patch.object(ThemeEditorDialog, "exec", editor):
+        window.theme_controller.edit("mine")
+    assert themes.get("mine").display_name == "Mine Renamed"
+    assert window._current_theme.id == "mine"
+    assert sorted(p.name for p in user_dir.glob("*.epyson")) == ["mine.epyson"]
+
+
+def test_a_custom_theme_is_deleted_only_when_confirmed(window, user_dir):
+    from epy_papers._core import _themes as themes
+
+    store = window.theme_controller.store
+    first = next(iter(themes.THEMES))
+    store.save(
+        "Gone", store.palette(first), theme_id=None, document_layout=first,
+        typography=None, callouts=None,
+    )
+    with patch.object(
+        QMessageBox, "question", return_value=QMessageBox.StandardButton.No
+    ):
+        window.theme_controller.delete("gone")
+    assert "gone" in themes.THEMES
+    with patch.object(
+        QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes
+    ):
+        window.theme_controller.delete("gone")
+    assert "gone" not in themes.THEMES
+    assert not (user_dir / "gone.epyson").exists()
+
+
+def test_the_theme_menu_follows_the_language(
     window, monkeypatch: pytest.MonkeyPatch
 ):
-    """A localized window is relabelled after the theme menu rebuild."""
     from epy_papers._core import _i18n
 
-    monkeypatch.setattr(_i18n, "_lang", "es")
-    monkeypatch.setattr(_i18n, "_observers", [])
-    window._refresh_themes()
-    assert window.act_save.text() == "Guardar"
-
-
-def test_open_theme_editor_cancelled_saves_nothing(
-    window, monkeypatch: pytest.MonkeyPatch
-):
-    from epy_papers._design._ui import theme_editor_dialog as ted
-
-    class _FakeEditor:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        def exec(self):
-            return QDialog.DialogCode.Rejected
-
-    saved = []
-    monkeypatch.setattr(ted, "ThemeEditorDialog", _FakeEditor)
-    monkeypatch.setattr(
-        app_module._themes,
-        "save_user_theme",
-        lambda payload: saved.append(payload),
-    )
-    window._open_theme_editor()
-    assert saved == []
-
-
-def test_open_theme_editor_save_success_refreshes_and_reports(
-    window, monkeypatch: pytest.MonkeyPatch
-):
-    from epy_papers._design._ui import theme_editor_dialog as ted
-
-    payload = {"display_name": "Saved OK"}
-
-    class _FakeEditor:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        def exec(self):
-            return QDialog.DialogCode.Accepted
-
-        def epyson_payload(self):
-            return payload
-
-        def theme_name(self):
-            return "Saved OK"
-
-    selected = {}
-    monkeypatch.setattr(ted, "ThemeEditorDialog", _FakeEditor)
-    monkeypatch.setattr(
-        app_module._themes,
-        "save_user_theme",
-        lambda payload: "saved-id",
-    )
-    monkeypatch.setattr(
-        window,
-        "_refresh_themes",
-        lambda select_id=None: selected.update(id=select_id),
-    )
-    window._open_theme_editor()
-    assert selected["id"] == "saved-id"
-    assert "Theme saved" in window.statusBar().currentMessage()
-
-
-def test_open_theme_editor_save_failure_warns(
-    window, monkeypatch: pytest.MonkeyPatch
-):
-    from epy_papers._design._ui import theme_editor_dialog as ted
-
-    class _FakeEditor:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        def exec(self):
-            return QDialog.DialogCode.Accepted
-
-        def epyson_payload(self):
-            return {}
-
-        def theme_name(self):
-            return "Broken"
-
-    def _boom(payload):
-        raise OSError("disk full")
-
-    monkeypatch.setattr(ted, "ThemeEditorDialog", _FakeEditor)
-    monkeypatch.setattr(app_module._themes, "save_user_theme", _boom)
-    seen = _no_modals(monkeypatch)
-    window._open_theme_editor()
-    assert seen and "disk full" in seen[0][1]
-
-
-def test_edit_current_theme_clones_a_bundled_theme(
-    window, monkeypatch: pytest.MonkeyPatch
-):
-    """A bundled theme is edited as a NEW theme (edit_id stays None)."""
-    captured = {}
-    monkeypatch.setattr(
-        window,
-        "_open_theme_editor",
-        lambda edit_id=None: captured.update(edit_id=edit_id),
-    )
-    window._edit_current_theme()
-    assert captured["edit_id"] is None
-
-
-def test_edit_current_theme_opens_the_custom_theme_by_id(
-    window, monkeypatch: pytest.MonkeyPatch
-):
-    """An active custom theme is edited in place, with its own id."""
-    current_id = window._current_theme.id
-    captured = {}
-    monkeypatch.setattr(
-        app_module._themes, "user_theme_ids", lambda: {current_id}
-    )
-    monkeypatch.setattr(
-        window,
-        "_open_theme_editor",
-        lambda edit_id=None: captured.update(edit_id=edit_id),
-    )
-    window._edit_current_theme()
-    assert captured["edit_id"] == current_id
-
-
-class _CustomTheme:
-    """Minimal stand-in for a user theme in the delete flow."""
-
-    def __init__(self, theme_id: str, name: str) -> None:
-        self.id = theme_id
-        self.display_name = name
-
-
-def test_delete_custom_theme_no_custom_themes_informs(
-    window, monkeypatch: pytest.MonkeyPatch
-):
-    monkeypatch.setattr(app_module._themes, "user_theme_ids", lambda: set())
-    informed = []
-    monkeypatch.setattr(
-        app_module.QMessageBox,
-        "information",
-        staticmethod(lambda *a, **k: informed.append(a)),
-    )
-    window._delete_custom_theme()
-    assert informed
-
-
-def test_delete_custom_theme_picker_cancelled_is_a_noop(
-    window, monkeypatch: pytest.MonkeyPatch
-):
-    from PySide6.QtWidgets import QInputDialog
-
-    monkeypatch.setattr(
-        app_module._themes, "user_theme_ids", lambda: {"custom1"}
-    )
-    monkeypatch.setattr(
-        app_module._themes,
-        "THEMES",
-        {"custom1": _CustomTheme("custom1", "Custom One")},
-    )
-    monkeypatch.setattr(
-        QInputDialog, "getItem", staticmethod(lambda *a, **k: ("", False))
-    )
-    deleted = []
-    monkeypatch.setattr(
-        app_module._themes,
-        "delete_user_theme",
-        lambda tid: deleted.append(tid),
-    )
-    window._delete_custom_theme()
-    assert deleted == []
-
-
-def test_delete_custom_theme_confirm_declined_keeps_it(
-    window, monkeypatch: pytest.MonkeyPatch
-):
-    from PySide6.QtWidgets import QInputDialog
-
-    monkeypatch.setattr(
-        app_module._themes, "user_theme_ids", lambda: {"custom1"}
-    )
-    monkeypatch.setattr(
-        app_module._themes,
-        "THEMES",
-        {"custom1": _CustomTheme("custom1", "Custom One")},
-    )
-    monkeypatch.setattr(
-        QInputDialog,
-        "getItem",
-        staticmethod(lambda *a, **k: ("Custom One", True)),
-    )
-    monkeypatch.setattr(
-        app_module.QMessageBox,
-        "question",
-        staticmethod(lambda *a, **k: QMessageBox.StandardButton.No),
-    )
-    deleted = []
-    monkeypatch.setattr(
-        app_module._themes,
-        "delete_user_theme",
-        lambda tid: deleted.append(tid),
-    )
-    window._delete_custom_theme()
-    assert deleted == []
-
-
-def test_delete_custom_theme_confirmed_removes_it(
-    window, monkeypatch: pytest.MonkeyPatch
-):
-    """A confirmed delete removes it and refreshes to the same theme."""
-    from PySide6.QtWidgets import QInputDialog
-
-    monkeypatch.setattr(
-        app_module._themes, "user_theme_ids", lambda: {"custom1"}
-    )
-    monkeypatch.setattr(
-        app_module._themes,
-        "THEMES",
-        {"custom1": _CustomTheme("custom1", "Custom One")},
-    )
-    monkeypatch.setattr(
-        QInputDialog,
-        "getItem",
-        staticmethod(lambda *a, **k: ("Custom One", True)),
-    )
-    monkeypatch.setattr(
-        app_module.QMessageBox,
-        "question",
-        staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes),
-    )
-    deleted = []
-    refreshed = {}
-    monkeypatch.setattr(
-        app_module._themes,
-        "delete_user_theme",
-        lambda tid: deleted.append(tid),
-    )
-    monkeypatch.setattr(
-        window,
-        "_refresh_themes",
-        lambda select_id=None: refreshed.update(id=select_id),
-    )
-    window._delete_custom_theme()
-    assert deleted == ["custom1"]
-    assert refreshed["id"] == window._current_theme.id
-
-
-def test_delete_the_active_custom_theme_falls_back_to_the_default(
-    window, monkeypatch: pytest.MonkeyPatch
-):
-    """Deleting the active theme reselects the bundled default."""
-    from PySide6.QtWidgets import QInputDialog
-
-    custom = _CustomTheme("custom1", "Custom One")
-    monkeypatch.setattr(
-        app_module._themes, "user_theme_ids", lambda: {"custom1"}
-    )
-    monkeypatch.setattr(
-        app_module._themes, "THEMES", {"custom1": custom}
-    )
-    monkeypatch.setattr(
-        QInputDialog,
-        "getItem",
-        staticmethod(lambda *a, **k: ("Custom One", True)),
-    )
-    monkeypatch.setattr(
-        app_module.QMessageBox,
-        "question",
-        staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes),
-    )
-    deleted = []
-    refreshed = {}
-    monkeypatch.setattr(
-        app_module._themes,
-        "delete_user_theme",
-        lambda tid: deleted.append(tid),
-    )
-    monkeypatch.setattr(
-        window,
-        "_refresh_themes",
-        lambda select_id=None: refreshed.update(id=select_id),
-    )
-    monkeypatch.setattr(window, "_current_theme", custom)
-    window._delete_custom_theme()
-    assert deleted == ["custom1"]
-    assert refreshed["id"] == app_module._themes.DEFAULT_THEME_ID
+    monkeypatch.setattr(_i18n, "_lang", "en")  # restored on teardown
+    english = window.theme_menu.title()
+    window._set_language("es")
+    assert window.theme_controller.language == "es"
+    assert window.theme_menu.title() != english
 
 
 @pytest.fixture(autouse=True)
@@ -3175,7 +3038,7 @@ def test_theme_and_journal_changes_skip_a_tab_that_is_not_a_papertab(window):
 
 def test_apply_theme_without_a_menu_action_for_it_still_applies(window):
     """A registered theme with no radio action is applied and persisted."""
-    window.theme_actions.clear()
+    window.theme_controller.actions.clear()
     theme_id = next(iter(app_module._themes.THEMES))
     window._apply_theme(theme_id)
     assert window._current_theme.id == theme_id

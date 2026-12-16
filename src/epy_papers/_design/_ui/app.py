@@ -16,6 +16,7 @@ from epy_export.epy_suite_connect import (
     DiagramError,
     FileAssociation,
     HandoffError,
+    ThemeController,
     WorkflowGuide,
     file_association,
     identity_ids,
@@ -57,6 +58,7 @@ from epy_papers._core import _i18n as i18n
 # the same Fluent/WinUI appearance as epy_reports / epy_slides regardless of
 # whether the sibling apps are installed alongside it.
 from epy_papers._core import _themes as _themes
+from epy_papers._core._theme_store import PapersThemeStore
 from epy_papers._core._themes_base import Theme
 from epy_papers._design._ui.about_dialog import _load_branding_pixmap
 from epy_papers.epy_suite_connect._adapters.docs_bridge import (
@@ -423,18 +425,6 @@ class PaperWindow(QMainWindow):
         self.act_theme_gallery.triggered.connect(
             self._open_appearance_gallery
         )
-        self.act_new_theme = QAction("New theme.", self)
-        self.act_new_theme.triggered.connect(
-            lambda: self._open_theme_editor(edit_id=None)
-        )
-        self.act_edit_theme = QAction("Edit current theme.", self)
-        self.act_edit_theme.triggered.connect(self._edit_current_theme)
-        self.act_delete_theme = QAction("Delete custom theme.", self)
-        self.act_delete_theme.triggered.connect(self._delete_custom_theme)
-        self.act_default_theme = QAction(
-            "Use current theme as default", self
-        )
-        self.act_default_theme.triggered.connect(self._set_default_theme)
 
         self.act_new_journal = QAction("Add Journal...", self)
         self.act_new_journal.triggered.connect(self._new_journal)
@@ -494,28 +484,17 @@ class PaperWindow(QMainWindow):
             lambda action: self._set_language(action.data())
         )
 
-        # Theme actions, one radio action per registered theme.
-        self._build_theme_actions()
-
-    def _build_theme_actions(self) -> None:
-        """(Re)create the exclusive group of custom-theme radio actions.
-
-        The identities epy_docs publishes are chosen from the thumbnail
-        gallery, never from a text list; only the user's own themes, which
-        have no miniature page to draw, are listed by name.
-        """
-        self.theme_group = QActionGroup(self)
-        self.theme_group.setExclusive(True)
-        self.theme_actions = {}
-        for theme_id in sorted(_themes.user_theme_ids()):
-            theme = _themes.THEMES[theme_id]
-            act = QAction(theme.display_name, self, checkable=True)
-            act.setData(theme.id)
-            self.theme_group.addAction(act)
-            self.theme_actions[theme.id] = act
-        self.theme_group.triggered.connect(
-            lambda action: self._apply_theme(action.data())
+        # The shared theme menu, browser and editor, over this
+        # application's own themes.
+        self.theme_controller = ThemeController(
+            QApplication.instance(),
+            self._settings,
+            language=i18n.current_language(),
+            on_apply=lambda theme_id: self._apply_theme(theme_id),
+            parent=self,
+            store=PapersThemeStore(),
         )
+        self.theme_menu = QMenu("Themes", self)
 
     def _build_menu(self) -> None:
         """Build popup menus for the toolbar dropdowns."""
@@ -570,8 +549,9 @@ class PaperWindow(QMainWindow):
         self.guide_action = self.guide_dock.toggleViewAction()
         self.guide_action.setText(i18n.tr("Step by step"))
         self.view_menu.addAction(self.guide_action)
-        self.theme_sub = self.view_menu.addMenu("Theme")
-        self._populate_theme_menu()
+        self.view_menu.addAction(self.act_theme_gallery)
+        self.view_menu.addMenu(self.theme_menu)
+        self.theme_controller.attach(self.theme_menu)
         self.view_menu.addSeparator()
         self.language_menu = self.view_menu.addMenu("Language")
         for act in self.lang_group.actions():
@@ -588,20 +568,6 @@ class PaperWindow(QMainWindow):
         self.help_menu.addAction(self.act_update)
         self.help_menu.addSeparator()
         self.help_menu.addAction(self.act_about)
-
-    def _populate_theme_menu(self) -> None:
-        """Fill the Theme submenu: the gallery, then the custom themes."""
-        self.theme_sub.clear()
-        self.theme_sub.addAction(self.act_theme_gallery)
-        self.theme_sub.addSeparator()
-        for act in self.theme_group.actions():
-            self.theme_sub.addAction(act)
-        if self.theme_group.actions():
-            self.theme_sub.addSeparator()
-        self.theme_sub.addAction(self.act_new_theme)
-        self.theme_sub.addAction(self.act_edit_theme)
-        self.theme_sub.addAction(self.act_delete_theme)
-        self.theme_sub.addAction(self.act_default_theme)
 
     def _build_toolbar(self) -> None:
         """Build the main toolbar with dropdown buttons + journal selector."""
@@ -954,8 +920,8 @@ class PaperWindow(QMainWindow):
         _themes.apply_palette(qapp, theme)
         qapp.setStyleSheet(_themes.qss_for(theme))
         apply_chrome(qapp)
-        for custom_id, action in self.theme_actions.items():
-            action.setChecked(custom_id == theme.id)
+        for theme_id_, action in self.theme_controller.actions.items():
+            action.setChecked(theme_id_ == theme.id)
         if persist:
             self._settings.setValue("theme", theme.id)
         from epy_papers._design._ui.tab import _design_css  # noqa: PLC0415
@@ -1012,100 +978,6 @@ class PaperWindow(QMainWindow):
         self._apply_theme(dialog.identity_id())
         self._apply_page_format(dialog.format_id())
 
-    def _refresh_themes(self, select_id: str | None = None) -> None:
-        """Reload bundled and custom themes and rebuild the menu."""
-        _themes.reload()
-        self._build_theme_actions()
-        self._populate_theme_menu()
-        self._capture_i18n()
-        if i18n.current_language() != "en":
-            self._retranslate_ui()
-        if select_id:
-            self._apply_theme(select_id)
-
-    def _open_theme_editor(self, edit_id: str | None = None) -> None:
-        """Create or edit a document theme."""
-        from epy_papers._design._ui.theme_editor_dialog import (  # noqa: PLC0415
-            ThemeEditorDialog,
-        )
-
-        current = self._current_theme.id
-        dialog = ThemeEditorDialog(
-            self, base_theme_id=current, edit_id=edit_id
-        )
-        if dialog.exec() != QDialog.DialogCode.Accepted:
-            return
-        try:
-            theme_id = _themes.save_user_theme(dialog.epyson_payload())
-        except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, APP_NAME, str(exc))
-            return
-        self._refresh_themes(select_id=theme_id)
-        self.statusBar().showMessage(
-            i18n.tr("Theme saved: {name}").format(
-                name=dialog.theme_name()
-            ),
-            3000,
-        )
-
-    def _edit_current_theme(self) -> None:
-        """Edit the active custom theme, or clone a bundled one."""
-        current = self._current_theme
-        edit_id = (
-            current.id
-            if current.id in _themes.user_theme_ids()
-            else None
-        )
-        self._open_theme_editor(edit_id=edit_id)
-
-    def _delete_custom_theme(self) -> None:
-        """Delete one custom document theme."""
-        from PySide6.QtWidgets import QInputDialog  # noqa: PLC0415
-
-        user_ids = sorted(_themes.user_theme_ids())
-        if not user_ids:
-            QMessageBox.information(
-                self,
-                APP_NAME,
-                i18n.tr("No custom themes to delete."),
-            )
-            return
-        names = [_themes.THEMES[i].display_name for i in user_ids]
-        choice, accepted = QInputDialog.getItem(
-            self,
-            i18n.tr("Delete custom theme?"),
-            i18n.tr("Theme:"),
-            names,
-            0,
-            False,
-        )
-        if not accepted or not choice:
-            return
-        theme_id = user_ids[names.index(choice)]
-        if (
-            QMessageBox.question(
-                self,
-                APP_NAME,
-                i18n.tr("Delete the custom theme {name}?").format(
-                    name=choice
-                ),
-            )
-            != QMessageBox.StandardButton.Yes
-        ):
-            return
-        _themes.delete_user_theme(theme_id)
-        current = self._current_theme.id
-        fallback = (
-            _themes.DEFAULT_THEME_ID
-            if current == theme_id
-            else current
-        )
-        self._refresh_themes(select_id=fallback)
-
-    def _set_default_theme(self) -> None:
-        """Remember the active document theme as the startup default."""
-        self._settings.setValue("theme_default", self._current_theme.id)
-
     def _insert_diagram(self) -> None:
         """Open the shared diagram dialog on the active tab."""
         try:
@@ -1158,6 +1030,7 @@ class PaperWindow(QMainWindow):
             btn.setText(i18n.tr(english))
         self._journal_label.setText(i18n.tr("Journal:") + " ")
         self._validate_btn.setText(i18n.tr("Validate"))
+        self.theme_controller.set_language(i18n.current_language())
         self._sync_language_menu()
 
     def _set_language(self, code: str) -> None:
