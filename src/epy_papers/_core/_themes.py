@@ -17,7 +17,7 @@ Public API:
 
 from __future__ import annotations
 
-from epy_export.epy_suite_connect import AppearanceError
+from epy_export.epy_suite_connect import AppearanceError, pick_theme
 
 from epy_papers._core._diagrams import DEFAULT_IDENTITY, set_identity
 from epy_papers._core._epyson import (
@@ -96,15 +96,12 @@ def get(theme_id: str | None) -> Theme:
     Raises:
         NoThemesError: When no theme is registered at all.
     """
-    if theme_id and theme_id in THEMES:
-        return THEMES[theme_id]
-    if DEFAULT_THEME_ID in THEMES:
-        return THEMES[DEFAULT_THEME_ID]
-    if THEMES:
-        return next(iter(THEMES.values()))
-    raise NoThemesError(
-        "no theme is registered: ePy Docs published no identity"
-    )
+    chosen = pick_theme(THEMES, theme_id, DEFAULT_THEME_ID)
+    if chosen is None:
+        raise NoThemesError(
+            "no theme is registered: ePy Docs published no identity"
+        )
+    return chosen
 
 
 __all__ = [

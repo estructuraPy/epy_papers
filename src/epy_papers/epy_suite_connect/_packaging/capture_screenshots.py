@@ -39,13 +39,11 @@ from epy_export import pin_system_icu  # noqa: E402
 
 pin_system_icu()
 
-from PySide6.QtCore import (  # noqa: E402
-    QElapsedTimer,
-    QEventLoop,
-    Qt,
-    QTimer,
-)
+from PySide6.QtCore import Qt, QTimer  # noqa: E402
 from PySide6.QtWidgets import QApplication, QDialog  # noqa: E402
+
+from epy_export.epy_suite_connect import grab_widget as grab  # noqa: E402
+from epy_export.epy_suite_connect import pump  # noqa: E402,F401
 
 from epy_papers._core import _i18n as i18n  # noqa: E402
 from epy_papers._core import _themes as themes  # noqa: E402
@@ -104,24 +102,9 @@ so gusts, not self-weight, size the lateral system.
 """
 
 
-def pump(app: QApplication, ms: int) -> None:
-    """Spin the event loop for ``ms`` so async painting/rendering settles."""
-    timer = QElapsedTimer()
-    timer.start()
-    while timer.elapsed() < ms:
-        app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 50)
-
-
 def grab_widget(app: QApplication, widget, path: Path, settle: int) -> None:
-    """Lay a widget out offscreen, let it settle, then save a grab."""
-    widget.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
-    widget.show()
-    pump(app, settle)
-    pix = widget.grab()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    pix.save(str(path))
-    size = path.stat().st_size if path.exists() else 0
-    print(f"  {path.name:32s} {pix.width()}x{pix.height()}  {size:,} B")
+    """Lay a widget out offscreen, let it settle, save a grab, say so."""
+    print(grab(app, widget, path, settle))
 
 
 def capture_dialogs(app: QApplication, win: PaperWindow, suffix: str) -> None:
