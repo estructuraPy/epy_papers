@@ -518,6 +518,20 @@ def test_appearance_gallery_opens_on_the_current_choices(
     assert seen["format"] == "memo"
 
 
+def test_a_page_format_refreshes_only_the_preview_tabs(
+    window, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """A non-paper tab is left alone; a paper tab is refreshed."""
+    from PySide6.QtWidgets import QWidget
+
+    tab = _open(window, tmp_path / "paper.md")
+    refreshed: list[object] = []
+    monkeypatch.setattr(tab, "refresh_theme", lambda: refreshed.append(tab))
+    window.tabs.addTab(QWidget(), "other")
+    window._apply_page_format("memo", persist=False)
+    assert refreshed == [tab]
+
+
 def test_appearance_gallery_names_the_journal_when_one_is_selected(
     window, monkeypatch: pytest.MonkeyPatch
 ):
