@@ -4,9 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-
-class ThemeDeclarationError(LookupError):
-    """A theme leaves out a value that something cannot be built without."""
+from epy_export.epy_suite_connect import css_root_block
 
 
 @dataclass(frozen=True)
@@ -29,38 +27,6 @@ class Theme:
     css_vars: dict[str, str]
     structure_css: str = ""
 
-    def css_var(self, key: str) -> str:
-        """Return the CSS variable ``key`` the theme declares.
-
-        Raises:
-            ThemeDeclarationError: Naming the theme and the variable, when
-                the theme does not declare it.
-        """
-        if key not in self.css_vars:
-            raise ThemeDeclarationError(
-                f"theme {self.id!r} declares no CSS variable {key!r}"
-            )
-        return self.css_vars[key]
-
-    def palette_color(self, role: str) -> str:
-        """Return the Qt palette colour of ``role`` the theme declares.
-
-        Raises:
-            ThemeDeclarationError: Naming the theme and the role, when the
-                theme does not declare it.
-        """
-        if role not in self.qt_palette:
-            raise ThemeDeclarationError(
-                f"theme {self.id!r} declares no palette role {role!r}"
-            )
-        return self.qt_palette[role]
-
     def to_css(self) -> str:
         """Serialise ``css_vars`` as a ``:root { … }`` block."""
-        if not self.css_vars:
-            return ""
-        lines = [":root {"]
-        for name, value in self.css_vars.items():
-            lines.append(f"    --{name}: {value};")
-        lines.append("}")
-        return "\n".join(lines)
+        return css_root_block(self.css_vars)

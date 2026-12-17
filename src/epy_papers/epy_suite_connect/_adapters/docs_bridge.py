@@ -31,7 +31,7 @@ from epy_export import (
     load_backend,
     render,
 )
-from epy_export.epy_suite_connect import format_ids
+from epy_export.epy_suite_connect import format_ids, read_identity
 
 ENGINE_ID = "docs"
 """The engine this bridge speaks for, as the shared catalogue names it."""
@@ -118,13 +118,7 @@ def load_identity(layout_id: str) -> LayoutIdentity:
     door = load_backend(
         IDENTITY_DOOR, why="read the paper identity (layout and fonts)"
     )
-    layout = door.load_layout(layout_id)
-    resolved = door.resolve_fonts(layout)
-    fonts = {
-        role: FontFiles(family=font.family, faces=dict(font.faces))
-        for role, font in resolved.roles.items()
-    }
-    return LayoutIdentity(layout_id=layout_id, layout=layout, fonts=fonts)
+    return read_identity(door, layout_id, LayoutIdentity, FontFiles)
 
 
 def applicable_page_formats() -> list[str]:

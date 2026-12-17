@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from epy_export.epy_suite_connect import ThemeDeclarationError
 
 from epy_papers._core import _themes as themes
 from epy_papers._core._design import (
@@ -14,7 +15,7 @@ from epy_papers._core._design import (
     disclosure_block,
     document_css,
 )
-from epy_papers._core._themes_base import Theme, ThemeDeclarationError
+from epy_papers._core._themes_base import Theme
 
 _SELECTORS = (
     ".lead",

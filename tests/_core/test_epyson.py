@@ -23,15 +23,6 @@ def qapp() -> QApplication:
     raise RuntimeError("epyson tests need a QApplication.")
 
 
-def test_lighten_mixes_toward_white():
-    assert epyson._lighten("#000000", 0.5) == "#7F7F7F"
-    assert epyson._lighten("#000000", 0.0) == "#000000"
-
-
-def test_darken_mixes_toward_black():
-    assert epyson._darken("#FFFFFF", 0.5) == "#7F7F7F"
-
-
 def _identity(layout_id: str):
     from epy_papers.epy_suite_connect._adapters import docs_bridge
 
@@ -81,14 +72,6 @@ def user_themes_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return directory
 
 
-def test_safe_stem_slugifies_a_display_name():
-    assert epyson._safe_stem("My Custom Theme!") == "my-custom-theme"
-
-
-def test_safe_stem_falls_back_when_nothing_survives():
-    assert epyson._safe_stem("!!!") == "custom-theme"
-
-
 def test_user_themes_dir_lives_under_app_config_location():
     # Not monkeypatched here: the real function, checked directly.
     path = epyson.user_themes_dir()
@@ -130,27 +113,6 @@ def test_apply_palette_skips_an_unknown_color_role(qapp: QApplication):
     epyson.apply_palette(qapp, theme)  # must not raise
 
 
-def test_tonal_variants_light_theme_darkens_surfaces():
-    result = epyson._tonal_variants("#FFFFFF", "#0000FF", is_dark_theme=False)
-    assert set(result) == {
-        "bg_toolbar",
-        "bg_statusbar",
-        "bg_panel",
-        "bg_menu",
-        "accent_soft",
-        "accent_strong",
-        "scrollbar_handle",
-    }
-    # Darkened from pure white: every value must differ from the bg.
-    assert result["bg_toolbar"] != "#FFFFFF"
-
-
-def test_tonal_variants_dark_theme_lightens_surfaces():
-    result = epyson._tonal_variants("#000000", "#00FFFF", is_dark_theme=True)
-    assert result["bg_toolbar"] != "#000000"
-    assert result["bg_panel"] != "#000000"
-
-
 def test_qss_for_builds_a_stylesheet_from_a_declared_theme():
     theme = epyson.theme_from_identity(_identity("corporate"))
     qss = epyson.qss_for(theme)
@@ -159,7 +121,9 @@ def test_qss_for_builds_a_stylesheet_from_a_declared_theme():
 
 
 def test_qss_for_refuses_a_theme_that_declares_no_window_colour():
-    from epy_papers._core._themes_base import Theme, ThemeDeclarationError
+    from epy_export.epy_suite_connect import ThemeDeclarationError
+
+    from epy_papers._core._themes_base import Theme
 
     bare = Theme(id="bare", display_name="Bare", qt_palette={}, css_vars={})
     with pytest.raises(ThemeDeclarationError, match="'bare'.*'Window'"):
