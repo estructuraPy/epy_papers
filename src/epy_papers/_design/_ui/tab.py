@@ -4,34 +4,31 @@ from __future__ import annotations
 
 import html as _html
 import re
-import shutil
-import tempfile
 import weakref
 from functools import lru_cache
 from importlib import resources
 from pathlib import Path
 
 import epy_export
-from epy_export.epy_suite_connect import DiagramInsertDialog, diagram_owner
+from epy_export.epy_suite_connect import (
+    DiagramInsertDialog,
+    EditorTabMixin,
+    PreviewView,
+    diagram_owner,
+    error_page,
+)
 from PySide6.QtCore import (
-    QCoreApplication,
-    QElapsedTimer,
-    QEventLoop,
     Qt,
     QTimer,
-    QUrl,
     Signal,
 )
 from PySide6.QtGui import (
-    QDesktopServices,
     QFont,
     QFontDatabase,
     QKeySequence,
     QShortcut,
     QTextCursor,
 )
-from PySide6.QtWebEngineCore import QWebEnginePage
-from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import (
     QDialog,
     QPlainTextEdit,
@@ -104,44 +101,6 @@ _ANCHOR_NAV_JS = """
 </script>
 """
 
-
-_RELEASE_TIMEOUT_MS = 1_000
-
-class _ExternalOpenPage(QWebEnginePage):
-    """Throwaway page that redirects any load to the system browser.
-
-    ``QWebEngineView`` swallows ``target="_blank"`` links unless
-    ``createWindow`` returns a page; this stand-in receives the popup
-    navigation and hands the URL to the OS instead.
-    """
-
-    def acceptNavigationRequest(  # noqa: N802 (Qt override)
-        self,
-        url: QUrl | str,
-        _type: QWebEnginePage.NavigationType,
-        _is_main_frame: bool,
-    ) -> bool:
-        # Qt declares this virtual with a url that may arrive as a
-        # string; narrowing the parameter to QUrl would have refused
-        # exactly the calls the base class promises to make.
-        QDesktopServices.openUrl(QUrl(url) if isinstance(url, str) else url)
-        self.deleteLater()
-        return False
-
-
-class _PreviewView(QWebEngineView):
-    """Preview view: popup links go to the system browser."""
-
-    # OPEN, and deliberately not silenced away: Qt declares this
-    # virtual on the VIEW as returning a QWebEngineView, and this
-    # returns a page. The documented hook for target="_blank" is
-    # the PAGE's createWindow; moving it there is a behaviour
-    # change in the preview, which is why it is recorded rather
-    # than done in a typing pass. Popup handling has no live test.
-    def createWindow(  # noqa: N802 (Qt override)  # pyright: ignore[reportIncompatibleMethodOverride] - see the note above
-        self, _window_type: QWebEnginePage.WebWindowType
-    ) -> QWebEnginePage:
-        return _ExternalOpenPage(self)
 
 _CAPTURE_POS_JS = (
     "(function () {"
@@ -766,13 +725,15 @@ def _build_preview_html(text: str, profile: dict | None = None) -> str:
     )
 
 
-class PaperTab(QWidget):
+class PaperTab(EditorTabMixin, QWidget):
     """Editor + live preview for one paper Markdown buffer.
 
     Signals:
         pathChanged: Emitted when the on-disk path is set or changed.
         dirtyChanged: Emitted with the new dirty flag when it flips.
     """
+
+    _preview_prefix = "epy_papers_preview_"
 
     pathChanged = Signal()  # noqa: N815
     dirtyChanged = Signal(bool)  # noqa: N815
@@ -793,7 +754,7 @@ class PaperTab(QWidget):
         self.editor = QPlainTextEdit(self)
         self._setup_editor()
 
-        self.view = _PreviewView(self)
+        self.view = PreviewView(self)
         # A fresh render must not leave stale history entries behind:
         # Back should mean "return from a link jump", never "step through
         # old debounce renders". Loads issued by _render_now are flagged;
@@ -878,23 +839,6 @@ class PaperTab(QWidget):
         """Return the current editor text."""
         return self.editor.toPlainText()
 
-    def set_initial_text(
-        self, text: str, path: Path | None = None
-    ) -> None:
-        """Populate the buffer from a string, then render.
-
-        Args:
-            text: Initial buffer contents.
-            path: Optional path that ``text`` was loaded from.
-        """
-        self._suppress_change = True
-        self.editor.setPlainText(text)
-        self._suppress_change = False
-        self._path = path
-        self._set_dirty(False)
-        self._render_now()
-        self.pathChanged.emit()
-
     def load_file(self, path: Path) -> None:
         """Load a Markdown file from disk into this tab."""
         text = path.read_text(encoding="utf-8")
@@ -917,48 +861,11 @@ class PaperTab(QWidget):
         self._set_dirty(False)
         return True
 
-    def save_as(self, path: Path) -> None:
-        """Save the buffer to ``path`` and adopt it as current path."""
-        path.write_text(
-            self.editor.toPlainText(), encoding="utf-8"
-        )
-        self._path = path
-        self._set_dirty(False)
-        self.pathChanged.emit()
-        self._render_now()
-
     def reload(self) -> None:
         """Reload the buffer from disk, discarding in-memory changes."""
         if self._path is None:
             return
         self.load_file(self._path)
-
-    def _remove_preview_dir(self, folder: Path) -> bool:
-        """Remove ``folder``, waiting for the web view to let go of its file.
-
-        A loaded page keeps ``preview.html`` open, and on Windows that file
-        cannot be deleted while it does. The view is sent to a blank page,
-        its history is cleared, and the removal is retried between
-        event-loop turns until it succeeds or ``_RELEASE_TIMEOUT_MS`` has
-        passed. Returns whether the directory is gone.
-        """
-        self.view.setUrl(QUrl("about:blank"))
-        self.view.history().clear()
-        clock = QElapsedTimer()
-        clock.start()
-        while True:
-            try:
-                shutil.rmtree(folder)
-            except FileNotFoundError:
-                return True
-            except OSError:
-                if clock.elapsed() >= _RELEASE_TIMEOUT_MS:
-                    return False
-                QCoreApplication.processEvents(
-                    QEventLoop.ProcessEventsFlag.AllEvents, 20
-                )
-            else:
-                return True
 
     def cleanup_preview_tmp(self) -> None:
         """Delete the temp dir backing the live preview (call on close).
@@ -1166,48 +1073,6 @@ class PaperTab(QWidget):
         cursor.insertText(tmpl)
         self.editor.setFocus()
 
-    def _insert_template(
-        self, template: str, select_token: str
-    ) -> None:
-        """Insert ``template`` and select ``select_token`` inside it."""
-        cursor = self.editor.textCursor()
-        start = cursor.position()
-        cursor.insertText(template)
-        index = template.find(select_token)
-        if index >= 0:
-            cursor.setPosition(start + index)
-            cursor.setPosition(
-                start + index + len(select_token),
-                QTextCursor.MoveMode.KeepAnchor,
-            )
-            self.editor.setTextCursor(cursor)
-        self.editor.setFocus()
-
-    def _wrap_selection(
-        self, left: str, right: str, placeholder: str = ""
-    ) -> None:
-        """Wrap the selection in ``left``/``right`` or insert markers."""
-        cursor = self.editor.textCursor()
-        if cursor.hasSelection():
-            text = cursor.selectedText()
-            cursor.insertText(f"{left}{text}{right}")
-        else:
-            cursor.insertText(f"{left}{placeholder}{right}")
-            end = cursor.position()
-            cursor.setPosition(end - len(right) - len(placeholder))
-            cursor.setPosition(
-                end - len(right),
-                QTextCursor.MoveMode.KeepAnchor,
-            )
-            self.editor.setTextCursor(cursor)
-        self.editor.setFocus()
-
-    def _set_dirty(self, value: bool) -> None:
-        """Update the dirty flag and notify listeners on change."""
-        if self._dirty != value:
-            self._dirty = value
-            self.dirtyChanged.emit(value)
-
     def _on_text_changed(self) -> None:
         """React to user edits: flag dirty and schedule a re-render."""
         if self._suppress_change:
@@ -1246,41 +1111,8 @@ class PaperTab(QWidget):
             try:
                 html = _build_preview_html(text, self._journal_profile)
             except Exception as exc:
-                msg = str(exc).replace("&", "&amp;").replace("<", "&lt;")
-                html = (
-                    "<!doctype html><html><head><meta charset='utf-8'>"
-                    "</head><body style="
-                    "'font-family:monospace;padding:1em;color:#c00'>"
-                    f"<b>Preview error</b><pre>{msg}</pre>"
-                    "</body></html>"
-                )
-        if self._preview_tmp_dir is None:
-            self._preview_tmp_dir = Path(
-                tempfile.mkdtemp(prefix="epy_papers_preview_")
-            )
-            # Removed on explicit cleanup, on garbage collection of the tab
-            # or at interpreter exit, whichever comes first.
-            self._preview_tmp_finalizer = weakref.finalize(
-                self,
-                shutil.rmtree,
-                self._preview_tmp_dir,
-                ignore_errors=True,
-            )
-        preview_path = self._preview_tmp_dir / "preview.html"
-        preview_path.write_text(html, encoding="utf-8")
-        url = QUrl.fromLocalFile(str(preview_path.resolve()))
-        self._render_seq += 1
-        url.setQuery(f"r={self._render_seq}")
-        if preserve and self._last_pos:
-            url.setFragment(self._last_pos)
-        self._expect_render_load = True
-        self.view.load(url)
-
-    def _on_preview_load_finished(self, _ok: bool) -> None:
-        """Drop stale history after render loads (keep it for navigation)."""
-        if self._expect_render_load:
-            self._expect_render_load = False
-            self.view.history().clear()
+                html = error_page("Preview error", exc)
+        self._show_preview_html(html, preserve=preserve)
 
     def _poll_position(self) -> None:
         """Cache the preview scroll position for the next render."""

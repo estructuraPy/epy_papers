@@ -526,36 +526,6 @@ def test_fast_preview_has_no_base_and_no_interceptor():
     assert "epyScroll" not in html
 
 
-def test_popup_links_open_in_system_browser(qapp_2, monkeypatch):
-    """target=_blank navigation is handed to the OS browser."""
-    from PySide6.QtCore import QUrl
-    from PySide6.QtGui import QDesktopServices
-    from PySide6.QtWebEngineCore import QWebEnginePage
-
-    opened: list[str] = []
-    monkeypatch.setattr(
-        QDesktopServices, "openUrl", lambda url: opened.append(url.toString())
-    )
-    page = tab_mod._ExternalOpenPage(None)
-    accepted = page.acceptNavigationRequest(
-        QUrl("https://example.test/paper"),
-        QWebEnginePage.NavigationType.NavigationTypeLinkClicked,
-        True,
-    )
-    assert accepted is False
-    assert opened == ["https://example.test/paper"]
-
-
-def test_preview_view_creates_external_page(qapp_2):
-    """CreateWindow returns the throwaway external-open page."""
-    from PySide6.QtWebEngineCore import QWebEnginePage
-
-    view = tab_mod._PreviewView()
-    page = view.createWindow(QWebEnginePage.WebWindowType.WebBrowserTab)
-    assert isinstance(page, tab_mod._ExternalOpenPage)
-    view.deleteLater()
-
-
 def test_render_load_clears_history_flagged(qapp_2):
     """A flagged (render) load clears history; unflagged keeps it."""
     widget = tab_mod.PaperTab()

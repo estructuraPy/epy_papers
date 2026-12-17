@@ -8,12 +8,13 @@ import os
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 from epy_export import ORGANIZATION, apply_chrome
 from epy_export.epy_suite_connect import (
     AppHeader,
     DiagramError,
+    EditorWindowMixin,
     FileAssociation,
     HandoffError,
     ThemeController,
@@ -21,7 +22,10 @@ from epy_export.epy_suite_connect import (
     file_association,
     identity_ids,
     install_header,
+    load_manual_text,
     open_app,
+    run_register,
+    run_unregister,
 )
 from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import (
@@ -108,38 +112,8 @@ AUTOSAVE_INTERVAL_MS = 30_000
 
 
 def _load_manual_text(filename: str = "welcome.md") -> str:
-    """Load a bundled manual document and resolve its image placeholders.
-
-    The manual ships as Markdown under ``_config/_templates/`` so it can be
-    edited freely. ``__EPY_LOGO__`` and ``__SHOT_*__`` are replaced
-    with ``file://`` URIs to bundled images so they render even though the
-    tab has no file path. The Spanish manual (``*_es``) resolves the
-    ``*_es.png`` screenshot variants.
-
-    Raises:
-        FileNotFoundError: the manual or one of its images is not bundled;
-            the message names the missing file. A manual with a hole in it
-            is a broken install, never a document to show.
-    """
-    text = (
-        importlib.resources.files("epy_papers._config._templates")
-        .joinpath(filename)
-        .read_text(encoding="utf-8")
-    )
-    is_es = Path(filename).stem.endswith("_es")
-    media = importlib.resources.files("epy_papers._config._media")
-    for placeholder, (is_shot, name) in _MANUAL_IMAGES.items():
-        if is_es and is_shot:
-            stem, _, ext = name.rpartition(".")
-            name = f"{stem}_es.{ext}"
-        image = media.joinpath(name)
-        if not image.is_file():
-            raise FileNotFoundError(
-                f"manual {filename} needs the bundled image {name}, which "
-                f"is missing from epy_papers/_config/_media"
-            )
-        text = text.replace(placeholder, Path(str(image)).resolve().as_uri())
-    return text
+    """Load a bundled manual document and resolve its image placeholders."""
+    return load_manual_text("epy_papers", filename, _MANUAL_IMAGES)
 
 
 #: Manual placeholder -> (is a screenshot with a Spanish twin, file name).
@@ -172,8 +146,12 @@ def demo_paper_path() -> Path:
 WELCOME_TEXT = _load_manual_text("welcome.md")
 
 
-class PaperWindow(QMainWindow):
+class PaperWindow(EditorWindowMixin, QMainWindow):
     """Main window: holds a tab bar with one PaperTab per file."""
+
+    _app_name = APP_NAME
+    _extensions = SUPPORTED_EXTENSIONS
+    _i18n = i18n
 
     def __init__(self) -> None:
         """Build the tab widget, toolbar, validation dock, welcome tab."""
@@ -199,7 +177,7 @@ class PaperWindow(QMainWindow):
         # Lazy import to avoid Qt initialisation order issues.
         from epy_papers._design._ui.tab import PaperTab  # noqa: PLC0415
 
-        self._PaperTab = PaperTab
+        self._tab_class = PaperTab
 
         self.tabs = QTabWidget(self)
         self.tabs.setTabsClosable(True)
@@ -618,19 +596,6 @@ class PaperWindow(QMainWindow):
         self._validate_btn.clicked.connect(self._run_validation)
         bar.addWidget(self._validate_btn)
 
-    def _add_dropdown(
-        self, bar: QToolBar, text: str, menu: QMenu
-    ) -> None:
-        """Add a popup-style QToolButton to ``bar`` that opens ``menu``."""
-        btn = QToolButton(self)
-        btn.setText(i18n.tr(text))
-        btn.setMenu(menu)
-        btn.setPopupMode(
-            QToolButton.ToolButtonPopupMode.InstantPopup
-        )
-        bar.addWidget(btn)
-        self._toolbar_buttons.append((btn, text))
-
     def _build_journal_combo(self) -> QComboBox:
         """Build and return a journal QComboBox populated from catalog."""
         from epy_papers import available_journals  # noqa: PLC0415
@@ -937,8 +902,8 @@ class PaperWindow(QMainWindow):
 
         _design_css.cache_clear()
         for index in range(self.tabs.count()):
-            widget = self.tabs.widget(index)
-            if isinstance(widget, self._PaperTab):
+            widget: Any = self.tabs.widget(index)
+            if isinstance(widget, self._tab_class):
                 widget.refresh_theme()
 
     def _announce_stale_theme(self, stale_id: str, applied: Theme) -> None:
@@ -961,8 +926,8 @@ class PaperWindow(QMainWindow):
         if persist:
             self._settings.setValue("page_format", format_id)
         for index in range(self.tabs.count()):
-            widget = self.tabs.widget(index)
-            if isinstance(widget, self._PaperTab):
+            widget: Any = self.tabs.widget(index)
+            if isinstance(widget, self._tab_class):
                 widget.refresh_theme()
 
     def _open_appearance_gallery(self) -> None:
@@ -1059,15 +1024,6 @@ class PaperWindow(QMainWindow):
         self.lang_actions[i18n.current_language()].setChecked(True)
 
     # ------------------------------------------ on-active-tab helper
-
-    def _on_active_tab(self, fn_name: str, *args) -> None:
-        """Forward an action to the active tab if one is open."""
-        tab = self._current_tab()
-        if tab is None:
-            return
-        method = getattr(tab, fn_name, None)
-        if method is not None:
-            method(*args)
 
     # ------------------------------------------ export handlers
 
@@ -1358,22 +1314,9 @@ class PaperWindow(QMainWindow):
                 ).format(why=exc),
             )
 
-    def _open_manual(self, filename: str) -> None:
-        """Open the bundled manual in its single tab."""
-        try:
-            text = _load_manual_text(filename)
-        except FileNotFoundError as exc:
-            QMessageBox.warning(self, APP_NAME, str(exc))
-            return
-        existing = getattr(self, "_manual_tab", None)
-        if existing is not None and self.tabs.indexOf(existing) >= 0:
-            if not getattr(existing, "_dirty", False):
-                existing.set_initial_text(text, path=None)
-            self.tabs.setCurrentWidget(existing)
-            return
-        tab = self._create_tab()
-        tab.set_initial_text(text, path=None)
-        self._manual_tab = tab
+    def _manual_text(self, filename: str) -> str:
+        """Return the bundled manual ``filename``, images resolved."""
+        return _load_manual_text(filename)
 
     # ------------------------------------------ tab management
 
@@ -1385,7 +1328,7 @@ class PaperWindow(QMainWindow):
 
     def _create_tab(self):
         """Instantiate a new PaperTab and wire its signals."""
-        tab = self._PaperTab(self)
+        tab = self._tab_class(self)
         tab.dirtyChanged.connect(
             lambda _flag, t=tab: self._refresh_tab_title(t)
         )
@@ -1396,29 +1339,6 @@ class PaperWindow(QMainWindow):
         self.tabs.setCurrentIndex(index)
         tab.set_journal(self._current_profile())
         return tab
-
-    def _refresh_tab_title(self, tab) -> None:
-        """Update the tab label and window title for ``tab``."""
-        index = self.tabs.indexOf(tab)
-        if index < 0:
-            return
-        self.tabs.setTabText(index, tab.title())
-        if tab.path is not None:
-            self.tabs.setTabToolTip(index, str(tab.path))
-        if tab is self._current_tab():
-            self._update_window_title()
-
-    def _update_window_title(self) -> None:
-        """Reflect the current tab's title in the main window title."""
-        tab = self._current_tab()
-        if tab is None:
-            self.setWindowTitle(APP_NAME)
-            return
-        self.setWindowTitle(f"{APP_NAME} — {tab.title()}")
-        if tab.path is not None:
-            self.statusBar().showMessage(str(tab.path))
-        else:
-            self.statusBar().clearMessage()
 
     def _export_via_docs(self) -> None:
         """Open the ePy Docs export dialog and render off the thread."""
@@ -1525,28 +1445,6 @@ class PaperWindow(QMainWindow):
         action.setText("Assistant")
         self.view_menu.addAction(action)
 
-    def _assistant_context(self) -> dict[str, object]:
-        """Return the active document context for the assistant."""
-        guide = self._guide_context()
-        tab = self._current_tab()
-        if tab is None:
-            return {
-                "title": "",
-                "document": "",
-                "selection": "",
-                "language": i18n.current_language(),
-                **guide,
-            }
-        cursor = tab.editor.textCursor()
-        return {
-            "title": tab.title(),
-            "document": tab.editor.toPlainText(),
-            "selection": cursor.selectedText().replace("\u2029", "\n"),
-            "language": i18n.current_language(),
-            "notes": str(tab.path) if tab.path is not None else "",
-            **guide,
-        }
-
     def _guide_context(self) -> dict[str, object]:
         """Return the declared guide, translated, for the assistant.
 
@@ -1564,17 +1462,6 @@ class PaperWindow(QMainWindow):
             ],
             "current_step": self.guide.current(),
         }
-
-    def _assistant_apply(self, text: str) -> bool:
-        """Replace the selection, or insert at the caret, with the proposal."""
-        tab = self._current_tab()
-        if tab is None:
-            return False
-        cursor = tab.editor.textCursor()
-        cursor.insertText(text)
-        tab.editor.setTextCursor(cursor)
-        tab.editor.setFocus()
-        return True
 
     def _current_tab(self):
         """Return the currently visible PaperTab, if any."""
@@ -1638,45 +1525,8 @@ class PaperWindow(QMainWindow):
 
     def open_path(self, path: Path) -> None:
         """Open a Markdown document, or the Markdown inside a .zepy package."""
-        if path.suffix.lower() == ".zepy":
-            try:
-                from epy_export import zepy  # noqa: PLC0415
-
-                path = zepy.first_markdown(path)
-            except (OSError, ValueError) as exc:
-                QMessageBox.warning(self, APP_NAME, str(exc))
-                return
-        """Open ``path`` in a new tab, or focus the existing tab."""
-        if not path.is_file():
-            QMessageBox.warning(
-                self,
-                APP_NAME,
-                i18n.tr("Not a file:\n{path}").format(path=path),
-            )
-            return
-        path = path.resolve()
-        from epy_papers._design._ui.tab import PaperTab  # noqa: PLC0415
-
-        for i in range(self.tabs.count()):
-            existing = self.tabs.widget(i)
-            if (
-                isinstance(existing, PaperTab)
-                and existing.path is not None
-                and existing.path.resolve() == path
-            ):
-                self.tabs.setCurrentIndex(i)
-                return
-        target = self._current_tab()
-        if (
-            target is None
-            or target.path is not None
-            or target.dirty
-            or target.text().strip()
-        ):
-            target = self._create_tab()
-        target.load_file(path)
-        self._refresh_tab_title(target)
-        self._run_validation()
+        if self._open_document(path) is not None:
+            self._run_validation()
 
     def _save_current(self) -> bool:
         """Save the current tab, falling back to Save As if needed."""
@@ -1692,38 +1542,6 @@ class PaperWindow(QMainWindow):
         )
         self._run_validation()
         return True
-
-    def _toggle_autosave(self, checked: bool) -> None:
-        """Persist the autosave choice and start or stop its timer."""
-        self._settings.setValue("autosave", "true" if checked else "false")
-        if checked:
-            self._autosave_timer.start()
-        else:
-            self._autosave_timer.stop()
-
-    def _autosave_current(self) -> None:
-        """Write the current tab when autosave is on and it is safe.
-
-        Goes through ``tab.save()`` and never ``_save_current``: a buffer
-        without a path returns ``False`` and nothing happens, whereas the
-        manual path falls back to a modal Save As dialog that would
-        interrupt the person typing. Validation is not re-run here: it is
-        what a person asked for on an explicit save, not something to
-        repeat every 30 s on a paper mid-edit.
-        """
-        if not self.act_autosave.isChecked():
-            return
-        if self._exports_in_flight > 0:
-            return
-        tab = self._current_tab()
-        if tab is None or not tab.dirty:
-            return
-        if not tab.save():
-            return
-        self._refresh_tab_title(tab)
-        self.statusBar().showMessage(
-            i18n.tr("Autosaved: {path}").format(path=str(tab.path)), 3000
-        )
 
     def _save_current_as(self) -> bool:
         """Prompt for a target path and write the current tab there."""
@@ -1773,68 +1591,11 @@ class PaperWindow(QMainWindow):
 
     # ------------------------------------------ closing logic
 
-    def _confirm_close(self, tab) -> bool:
-        """Prompt how to handle a dirty tab. Returns False to abort."""
-        if not tab.dirty:
-            return True
-        name = (
-            tab.path.name
-            if tab.path is not None
-            else "untitled.md"
-        )
-        choice = QMessageBox.question(
-            self,
-            i18n.tr("Unsaved changes"),
-            i18n.tr(
-                "'{name}' has unsaved changes. Save before closing?"
-            ).format(name=name),
-            QMessageBox.StandardButton.Save
-            | QMessageBox.StandardButton.Discard
-            | QMessageBox.StandardButton.Cancel,
-            QMessageBox.StandardButton.Save,
-        )
-        if choice == QMessageBox.StandardButton.Save:
-            self.tabs.setCurrentWidget(tab)
-            return self._save_current()
-        return choice == QMessageBox.StandardButton.Discard
-
-    def _close_tab_at(self, index: int) -> None:
-        """Handle the close button on a specific tab."""
-        from epy_papers._design._ui.tab import PaperTab  # noqa: PLC0415
-
-        widget = self.tabs.widget(index)
-        if not isinstance(widget, PaperTab):
-            return
-        if not self._confirm_close(widget):
-            return
-        self.tabs.removeTab(index)
-        widget.cleanup_preview_tmp()
-        widget.deleteLater()
-        if self.tabs.count() == 0:
-            self._open_welcome_tab()
-
     def _close_current_tab(self) -> None:
         """Close the active tab via keyboard shortcut."""
         index = self.tabs.currentIndex()
         if index >= 0:
             self._close_tab_at(index)
-
-    def closeEvent(self, event) -> None:  # noqa: N802
-        """Prompt to save every dirty tab, then drop their preview dirs."""
-        from epy_papers._design._ui.tab import PaperTab  # noqa: PLC0415
-
-        paper_tabs = [
-            widget
-            for i in range(self.tabs.count())
-            if isinstance(widget := self.tabs.widget(i), PaperTab)
-        ]
-        for widget in paper_tabs:
-            if not self._confirm_close(widget):
-                event.ignore()
-                return
-        for widget in paper_tabs:
-            widget.cleanup_preview_tmp()
-        event.accept()
 
     # ------------------------------------------ drag & drop
 
@@ -1843,37 +1604,9 @@ class PaperWindow(QMainWindow):
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
 
-    def dropEvent(self, event) -> None:  # noqa: N802
-        """Open every dropped Markdown file in its own tab."""
-        for url in event.mimeData().urls():
-            path = Path(url.toLocalFile())
-            if path.suffix.lower() in SUPPORTED_EXTENSIONS:
-                self.open_path(path)
-
-
 def _run_register(make_default: bool) -> int:
     """Register the app for ``.md`` / ``.markdown`` on Windows."""
-    try:
-        changes = file_association.register(
-            FILE_ASSOCIATION, make_default=make_default
-        )
-    except RuntimeError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
-    for line in changes:
-        print(line)
-    print(
-        "\nDone. You can right-click a .md / .markdown file > "
-        f"Open with > {APP_NAME}."
-    )
-    if make_default:
-        print(
-            f"\nOpening Settings -> Default apps for {APP_NAME}.\n"
-            "Pick each extension (.md, .markdown) and select\n"
-            f"{APP_NAME} from the list."
-        )
-        file_association.open_default_apps_settings(FILE_ASSOCIATION)
-    return 0
+    return run_register(FILE_ASSOCIATION, make_default=make_default)
 
 
 def _run_set_default() -> int:
@@ -1890,17 +1623,7 @@ def _run_set_default() -> int:
 
 def _run_unregister() -> int:
     """Remove the file-association keys created by ``--register``."""
-    try:
-        changes = file_association.unregister(FILE_ASSOCIATION)
-    except RuntimeError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
-    if not changes:
-        print("Nothing to remove.")
-        return 0
-    for line in changes:
-        print(line)
-    return 0
+    return run_unregister(FILE_ASSOCIATION)
 
 
 def main(argv: list[str] | None = None) -> int:

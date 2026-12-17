@@ -664,13 +664,6 @@ def test_on_active_tab_forwards_to_the_named_method_with_args(
     assert calls == [("insert_disclosure", "ai")]
 
 
-def test_on_active_tab_ignores_an_unknown_method_name(window, tmp_path: Path):
-    tab = window._create_tab()
-    tab.load_file(_write(tmp_path / "p.md"))
-    window.tabs.setCurrentWidget(tab)
-    window._on_active_tab("this_method_does_not_exist")  # must not raise
-
-
 @pytest.mark.parametrize(
     "opener,fmt",
     [
