@@ -2117,12 +2117,10 @@ def test_main_with_no_flags_reuses_the_existing_qapplication(
     assert calls == ["exec"]
 
 
-def test_main_studio_door_opens_studio_and_reports_a_refusal(
+def test_main_studio_door_uses_the_shared_launcher(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ):
-    """The header's Studio callback opens Studio; a refusal is shown."""
-    from epy_export.epy_suite_connect import HandoffError
-
+    """The header's Studio callback is the shared launcher of its window."""
     captured = {}
 
     def _fake_install_header(parent, **kwargs):
@@ -2132,25 +2130,17 @@ def test_main_studio_door_opens_studio_and_reports_a_refusal(
     monkeypatch.setattr(QApplication, "exec", lambda self: 0)
     monkeypatch.setattr(app_module.PaperWindow, "show", lambda self: None)
     monkeypatch.setattr(app_module, "install_header", _fake_install_header)
-    opened: list[str] = []
-    monkeypatch.setattr(app_module, "open_app", opened.append)
+    sentinel = object()
+    made: list[object] = []
+
+    def _fake_launcher(window):
+        made.append(window)
+        return sentinel
+
+    monkeypatch.setattr(app_module, "studio_launcher", _fake_launcher)
     assert app_module.main([]) == 0
-    studio = captured["on_studio"]
-    studio()
-    assert opened == ["epy_studio"]
-
-    def _unavailable(app_id):
-        raise HandoffError("epy_studio is not installed")
-
-    shown: list[str] = []
-    monkeypatch.setattr(app_module, "open_app", _unavailable)
-    monkeypatch.setattr(
-        app_module.QMessageBox,
-        "warning",
-        lambda parent, title, text: shown.append(text),
-    )
-    studio()
-    assert shown == ["epy_studio is not installed"]
+    assert captured["on_studio"] is sentinel
+    assert len(made) == 1 and isinstance(made[0], app_module.PaperWindow)
 
 
 ORIGINAL = "# Draft\n\nBody.\n"

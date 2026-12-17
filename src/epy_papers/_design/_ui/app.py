@@ -16,16 +16,15 @@ from epy_export.epy_suite_connect import (
     DiagramError,
     EditorWindowMixin,
     FileAssociation,
-    HandoffError,
     ThemeController,
     WorkflowGuide,
     file_association,
     identity_ids,
     install_header,
     load_manual_text,
-    open_app,
     run_register,
     run_unregister,
+    studio_launcher,
 )
 from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import (
@@ -1717,11 +1716,6 @@ def main(argv: list[str] | None = None) -> int:
     logo_pix = _load_branding_pixmap("epy_papers.png")
     app.setWindowIcon(QIcon(logo_pix))
     win = PaperWindow()
-    def _studio() -> None:
-        try:
-            open_app("epy_studio")
-        except HandoffError as exc:
-            QMessageBox.warning(win, "ePy Studio", str(exc))
 
     win.header = install_header(
         win,
@@ -1733,7 +1727,7 @@ def main(argv: list[str] | None = None) -> int:
         / "epy_papers.png",
         guide_dock=getattr(win, "guide_dock", None),
         assistant_dock=getattr(win, "assistant_dock", None),
-        on_studio=_studio,
+        on_studio=studio_launcher(win),
         language=i18n.current_language(),
     )
     win.show()
