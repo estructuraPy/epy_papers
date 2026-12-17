@@ -205,3 +205,9 @@ def test_a_gallery_format_the_writer_cannot_build_is_not_applicable(
 ) -> None:
     monkeypatch.setattr(docs_bridge, "DOCUMENT_TYPES", ("report",))
     assert docs_bridge.applicable_page_formats() == ["report"]
+
+
+def test_docs_asset_resolves_the_owners_citation_style():
+    path = docs_bridge.docs_asset("csl_apa")
+    assert path.suffix == ".csl"
+    assert "<style" in path.read_text(encoding="utf-8")

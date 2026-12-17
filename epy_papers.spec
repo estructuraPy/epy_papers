@@ -40,7 +40,6 @@ hiddenimports = (
 ) + [
     "epy_papers._config",
     "epy_papers._config._catalogs",
-    "epy_papers._config._citations",
     "epy_papers._config._media",
     "epy_papers._config._templates",
     "epy_papers._config._vendor",

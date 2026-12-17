@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from importlib import resources
 
+from epy_export.epy_suite_connect import citation_style_names
+
 import epy_papers as ep
 
 REQUIRED_FIELDS = [
@@ -68,16 +70,15 @@ def test_asce_profiles_use_bundled_class():
 
 
 def test_referenced_csl_files_exist():
-    """Every CSL named by a profile is bundled."""
+    """Every CSL named by a profile is a style ePy Docs declares."""
     catalog = ep.load_journals()
     for jid, prof in catalog.items():
         name = prof.get("csl")
         if not name:
             continue
-        anchor = resources.files("epy_papers._config._citations").joinpath(
-            f"{name}.csl"
+        assert name in citation_style_names(), (
+            f"{jid} references an undeclared CSL {name}"
         )
-        assert anchor.is_file(), f"{jid} references missing CSL {name}"
 
 
 def test_leaf_objects_are_inline_single_line():

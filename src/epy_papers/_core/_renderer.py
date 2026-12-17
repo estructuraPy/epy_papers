@@ -60,6 +60,7 @@ from epy_papers._core._authoring import Manuscript
 from epy_papers._core._blocks import compose_manuscript
 from epy_papers._core._diagrams import expand, expand_images
 from epy_papers._core._latex import LatexBuildError
+from epy_papers.epy_suite_connect._adapters.docs_bridge import docs_asset
 
 __all__ = ["Renderer"]
 
@@ -179,15 +180,19 @@ class Renderer:
     def _csl(self) -> str | Path | None:
         """Return the citation style the profile names, for the engine.
 
-        A declared style id is passed as is; any other bundled ``.csl`` is
-        passed as a path so the engine picks the nearest declared style.
+        A declared style id is passed as is; any other style is read from
+        ePy Docs, the owner of the styles, and passed as a path so the
+        engine picks the nearest declared style.
+
+        Raises:
+            AssetError: ePy Docs publishes no style of that name.
         """
         name = str(self.profile.get("csl", "") or "")
         if not name:
             return None
         if name in citation_style_names():
             return name
-        return self._asset("epy_papers._config._citations", f"{name}.csl")
+        return docs_asset(f"csl_{name.replace('-', '_')}")
 
     def _citation_options(self, output_dir: Path | None = None) -> dict:
         """Bibliography, style and language shared by every output format."""

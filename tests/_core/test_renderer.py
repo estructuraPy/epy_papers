@@ -418,7 +418,8 @@ def test_a_declared_style_id_is_passed_by_name_and_others_by_file(tmp_path):
     assert _cited(tmp_path, {"csl": "apa"})._csl() == "apa"
     assert _cited(tmp_path, {})._csl() is None
     other = _cited(tmp_path, {"csl": "not-a-declared-style"})
-    assert other._csl() is None  # no such bundled file either
+    with pytest.raises(Exception, match="csl_not_a_declared_style"):
+        other._csl()  # the owner publishes no such style
 
 
 def test_the_standalone_html_embeds_local_images(tmp_path):
