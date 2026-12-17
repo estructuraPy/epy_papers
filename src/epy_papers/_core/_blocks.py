@@ -2,8 +2,9 @@
 
 The author writes one source; this module composes the per-journal front
 content (title page, bilingual title/abstract/keywords, highlights,
-declarations) and prepends it to the body. Pandoc then renders the result to
-DOCX / LaTeX / PDF using the profile's reference doc, template and CSL.
+declarations) and prepends it to the body. The renderer then converts the
+result to DOCX / LaTeX / PDF using the profile's reference doc, template and
+citation style.
 
 The composed Markdown is intentionally plain so it renders the same way in
 every output format. Per-profile *layout* (double spacing, line numbers,

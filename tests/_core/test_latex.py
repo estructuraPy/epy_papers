@@ -56,7 +56,7 @@ def test_engine_in_finds_a_known_engine_under_an_arch_directory(
 def test_engine_in_tries_engines_in_preference_order(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    """Xelatex must not shadow pdflatex when both exist: Pandoc's default (and.
+    """Xelatex must not shadow pdflatex when both exist: the default (and.
 
     the bundled journal classes) target pdflatex specifically.
     """

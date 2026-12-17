@@ -531,7 +531,7 @@ def test_appearance_gallery_names_the_journal_when_one_is_selected(
         return QDialog.DialogCode.Rejected
 
     # Signals blocked: selecting a journal would re-render every tab
-    # through pandoc, which is not what this test is about.
+    # through the faithful renderer, which is not what this test is about.
     window._journal_combo.blockSignals(True)
     window._journal_combo.clear()
     window._journal_combo.addItem("Test Journal", "test-journal")

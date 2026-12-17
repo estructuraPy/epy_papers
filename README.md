@@ -55,7 +55,7 @@ too. Full spec in `REQUIREMENTS.md` (§6b) and worked examples in `tests/`
 - `_config/_vendor/` — the official LaTeX classes: `elsarticle`
   (Elsevier), `IEEEtran` (IEEE), `ascelike` (ASCE), with their `.bst` styles.
   Journals with no bundled class fall back to a generic `article` template.
-- `_config/_templates/` — the universal Pandoc manuscript templates
+- `_config/_templates/` — the universal manuscript templates
   (LaTeX + HTML preview).
 - `_config/_templates/submission.docx` — the Word manuscript
   reference doc (Times New Roman 12 pt, double spaced, US Letter), generated
@@ -68,7 +68,7 @@ too. Full spec in `REQUIREMENTS.md` (§6b) and worked examples in `tests/`
 ## Status
 
 Catalog (50) + profiles + bilingual authoring format + structured validation +
-per-profile content blocks + a Pandoc-backed draft exporter (DOCX/LaTeX/PDF)
+per-profile content blocks + an in-process draft exporter (DOCX/LaTeX/PDF/HTML)
 with the journal's official LaTeX class and reference doc. Next: a Qt editor
 reusing the epy_reports shell, and PyInstaller + Inno Setup packaging.
 

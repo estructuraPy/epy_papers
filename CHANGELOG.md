@@ -4,6 +4,29 @@ All notable changes to `epy_papers` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Removed
+
+- **Pandoc and `pypandoc-binary` are gone.** The preview, the HTML, DOCX and
+  LaTeX drafts are converted in process by the `epy_export` Markdown engine
+  (`markdown_to_html`, `markdown_to_docx`, `markdown_to_latex` on its door);
+  the PDF is the LaTeX compiled by an engine found on the machine or the
+  private TinyTeX. `Paper.to_draft` and `Paper.render_notes` keep their
+  signatures. The PyInstaller spec, the `.deb` builder (no `pandoc` package
+  dependency, no vendored `pypandoc`) and the third-party notices no longer
+  mention it; the engine packages (markdown-it-py, mdit-py-plugins,
+  linkify-it-py, Pygments, python-docx) take its place.
+  `PandocMissingError` is replaced by `epy_export`'s `MarkdownEngineError`
+  (the `markdown` extra is not installed). Declared differences: citations are
+  formatted by the 14 built-in styles (the profile's `csl` names one);
+  the standalone HTML shows equations as TeX source (no script); the LaTeX
+  carries the formatted citations, not `\cite` keys; a failed LaTeX run raises
+  `LatexBuildError` quoting the first LaTeX error; list markers in Word are
+  literal text with a hanging indent and equations use the engine's own
+  LaTeX-to-Word-math converter; code blocks in LaTeX are plain `verbatim`.
+- Removed the unused loader module `_core/_loader.py` and its test.
+
 ## [0.6.0] — 2026-11-23
 
 ### Added

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 import pytest
 
@@ -124,7 +125,7 @@ def test_to_docx_falls_back_to_the_plain_reference_when_lineno_missing(
     )
 
 
-def test_to_docx_uses_pandoc_defaults_when_no_reference_is_bundled(
+def test_to_docx_uses_engine_defaults_when_no_reference_is_bundled(
     tmp_path, monkeypatch
 ):
     from epy_papers._core._authoring import Manuscript
@@ -149,28 +150,119 @@ def test_to_pdf_raises_latex_missing_error_when_no_engine_is_found(
         r.to_pdf(tmp_path / "draft.pdf")
 
 
-def test_to_pdf_restores_a_previously_set_texinputs(tmp_path, monkeypatch):
-    """Counter-example to the "nothing was set before" path already exercised.
+class _Engine:
+    """A stand-in for the LaTeX run: records the calls, writes the PDF."""
 
-    by the real PDF export test: TEXINPUTS must come back to exactly what it
-    was, not be left cleared, when something else in the process had already
-    set it (e.g.
+    def __init__(self, log="", returncode=0):
+        self.calls: list[dict] = []
+        self.log = log
+        self.returncode = returncode
 
-    a sibling epy_* tool in the same session).
-    """
-    from epy_papers._core._authoring import Manuscript
+    def __call__(self, command, **options):
+        from types import SimpleNamespace
 
+        self.calls.append({"command": command, **options})
+        work = options["cwd"]
+        (work / "manuscript.pdf").write_bytes(b"%PDF-1.4 fake")
+        (work / "manuscript.log").write_text(self.log, encoding="utf-8")
+        return SimpleNamespace(returncode=self.returncode, stdout="")
+
+
+def _use_engine(monkeypatch, engine):
+    from epy_papers._core import _latex, _renderer
+
+    monkeypatch.setattr(_latex, "find_engine", lambda: Path("pdflatex"))
+    monkeypatch.setattr(_renderer.subprocess, "run", engine)
+
+
+def test_to_pdf_compiles_the_latex_and_copies_the_result(
+    tmp_path, monkeypatch
+):
+    engine = _Engine()
+    _use_engine(monkeypatch, engine)
+    out = _renderer("eng-structures").to_pdf(tmp_path / "draft.pdf")
+    assert out.read_bytes().startswith(b"%PDF")
+    assert len(engine.calls) == 1
+    command = engine.calls[0]["command"]
+    assert command[0] == "pdflatex" and command[-1] == "manuscript.tex"
+    assert "-halt-on-error" in command
+
+
+def test_to_pdf_repeats_the_run_while_latex_asks_for_it(tmp_path, monkeypatch):
+    engine = _Engine(log="LaTeX Warning: Rerun to get cross-references right.")
+    _use_engine(monkeypatch, engine)
+    _renderer("eng-structures").to_pdf(tmp_path / "draft.pdf")
+    assert len(engine.calls) == 3
+
+
+def test_to_pdf_searches_the_bundled_classes_without_touching_the_env(
+    tmp_path, monkeypatch
+):
+    """TEXINPUTS reaches the child process only; the process env is intact."""
     monkeypatch.setenv("TEXINPUTS", "C:\\some\\prior\\path;")
-    r = Renderer(Manuscript.from_source(SIMPLE), {})
+    engine = _Engine()
+    _use_engine(monkeypatch, engine)
+    r = _renderer("eng-structures")
     r.to_pdf(tmp_path / "draft.pdf")
+    inputs = engine.calls[0]["env"]["TEXINPUTS"]
+    assert inputs.startswith(str(r._latex_dir()))
+    assert inputs.endswith("C:\\some\\prior\\path;")
     assert os.environ["TEXINPUTS"] == "C:\\some\\prior\\path;"
+
+
+def test_to_pdf_quotes_the_first_latex_error(tmp_path, monkeypatch):
+    from epy_papers._core._latex import LatexBuildError
+
+    _use_engine(
+        monkeypatch,
+        _Engine(log="x\n! Undefined control sequence.\ny", returncode=1),
+    )
+    with pytest.raises(LatexBuildError, match="Undefined control sequence"):
+        _renderer("eng-structures").to_pdf(tmp_path / "draft.pdf")
+
+
+def test_to_pdf_names_the_exit_code_when_the_log_has_no_error(
+    tmp_path, monkeypatch
+):
+    from epy_papers._core._latex import LatexBuildError
+
+    _use_engine(monkeypatch, _Engine(log="", returncode=2))
+    with pytest.raises(LatexBuildError, match="exited with code 2"):
+        _renderer("eng-structures").to_pdf(tmp_path / "draft.pdf")
+
+
+def test_a_run_without_a_log_file_reads_the_engine_output(
+    tmp_path, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from epy_papers._core import _renderer
+    from epy_papers._core._latex import LatexBuildError
+
+    monkeypatch.setattr(
+        _renderer.subprocess,
+        "run",
+        lambda *_a, **_o: SimpleNamespace(
+            returncode=1, stdout="! Emergency stop."
+        ),
+    )
+    with pytest.raises(LatexBuildError, match="Emergency stop"):
+        Renderer._run_engine(
+            Path("pdflatex"), tmp_path / "manuscript.tex", tmp_path, {}
+        )
 
 
 def test_a_missing_manuscript_template_is_refused_by_name(monkeypatch):
     """A latex export without its bundled template refuses and names it."""
     monkeypatch.setattr(Renderer, "_asset", lambda self, pkg, fn: None)
     with pytest.raises(FileNotFoundError, match="manuscript.latex"):
-        _renderer("eng-structures")._latex_args()
+        _renderer("eng-structures")._latex_document("body")
+
+
+def test_a_missing_html_template_is_refused_by_name(tmp_path, monkeypatch):
+    monkeypatch.setattr(Renderer, "_asset", lambda self, pkg, fn: None)
+    with pytest.raises(FileNotFoundError, match="manuscript.html"):
+        _renderer("eng-structures").to_html(tmp_path / "d.html")
 
 
 def test_a_missing_vendor_directory_is_refused_by_name(tmp_path, monkeypatch):
@@ -244,21 +336,117 @@ def test_latex_without_a_diagram_leaves_no_folder(tmp_path):
     assert not (tmp_path / "d_diagrams").exists()
 
 
-def test_pdf_hands_the_drawn_diagram_to_pandoc(
+def test_pdf_compiles_the_drawn_diagram_not_the_code(
     tmp_path, diagrams, monkeypatch
 ):
-    from epy_papers._core import _latex
+    from epy_papers._core._authoring import Manuscript
 
     seen: list[str] = []
 
-    class _Pandoc:
-        @staticmethod
-        def convert_text(text, **_options):
-            seen.append(text)
+    def run(command, **options):
+        work = options["cwd"]
+        seen.append((work / "manuscript.tex").read_text(encoding="utf-8"))
+        return _Engine()(command, **options)
 
-    monkeypatch.setattr(_latex, "find_engine", lambda: "xelatex")
-    monkeypatch.setattr(Renderer, "_require_pandoc", lambda self: _Pandoc)
+    from epy_papers._core import _latex, _renderer
+
+    monkeypatch.setattr(_latex, "find_engine", lambda: Path("xelatex"))
+    monkeypatch.setattr(_renderer.subprocess, "run", run)
+    Renderer(Manuscript.from_source(DIAGRAM_MS), {}).to_pdf(tmp_path / "d.pdf")
+    assert "flow" not in seen[0].split("\\begin{document}")[1]
+    assert "diagram_1.png" in seen[0]
+
+
+# -- citations, bibliography lookup and the standalone HTML ---------------
+
+CITED = (
+    "---\ntitle: {en: Cited}\nabstract: {en: Short.}\nkeywords: {en: [t]}\n"
+    "bibliography: refs.bib\n---\n\n# Intro\n\nSee [@k1].\n"
+)
+BIB = (
+    "@article{k1, author={Doe, Jane}, title={A Title}, journal={J}, "
+    "year={2020}}\n"
+)
+
+
+def _cited(tmp_path, profile, *, in_base=True):
     from epy_papers._core._authoring import Manuscript
 
-    Renderer(Manuscript.from_source(DIAGRAM_MS), {}).to_pdf(tmp_path / "d.pdf")
-    assert "```flow" not in seen[0] and "diagram_1.png" in seen[0]
+    ms = Manuscript.from_source(CITED, base_dir=tmp_path if in_base else None)
+    return Renderer(ms, profile)
+
+
+def test_the_bibliography_is_found_next_to_the_source(tmp_path):
+    (tmp_path / "refs.bib").write_text(BIB, encoding="utf-8")
+    fragment = _cited(tmp_path, {"csl": "apa"}).to_html_fragment()
+    assert "(Doe, 2020)" in fragment
+    assert 'id="refs"' in fragment
+
+
+def test_the_bibliography_is_found_next_to_the_export(tmp_path):
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    (out_dir / "refs.bib").write_text(BIB, encoding="utf-8")
+    renderer = _cited(tmp_path, {"csl": "ieee"}, in_base=False)
+    out = renderer.to_html(out_dir / "d.html")
+    assert "[1]" in out.read_text(encoding="utf-8")
+
+
+def test_an_absolute_bibliography_path_is_used_as_is(tmp_path):
+    bib = tmp_path / "abs.bib"
+    bib.write_text(BIB, encoding="utf-8")
+    renderer = _cited(tmp_path, {})
+    renderer.ms.bibliography = str(bib)
+    assert renderer._bibliography_path() == bib
+
+
+def test_a_relative_bibliography_without_any_directory_stays_relative():
+    from epy_papers._core._authoring import Manuscript
+
+    renderer = Renderer(Manuscript.from_source(CITED), {})
+    assert renderer._bibliography_path() == Path("refs.bib")
+    plain = Renderer(Manuscript.from_source(SIMPLE), {})
+    assert plain._bibliography_path() is None
+
+
+def test_a_missing_bibliography_is_an_os_error(tmp_path):
+    with pytest.raises(OSError):
+        _cited(tmp_path, {}).to_html_fragment()
+
+
+def test_a_declared_style_id_is_passed_by_name_and_others_by_file(tmp_path):
+    assert _cited(tmp_path, {"csl": "apa"})._csl() == "apa"
+    assert _cited(tmp_path, {})._csl() is None
+    other = _cited(tmp_path, {"csl": "not-a-declared-style"})
+    assert other._csl() is None  # no such bundled file either
+
+
+def test_the_standalone_html_embeds_local_images(tmp_path):
+    from epy_papers._core._authoring import Manuscript
+
+    (tmp_path / "pic one.png").write_bytes(b"\x89PNG-bytes")
+    src = SIMPLE + (
+        "\n![Local](pic%20one.png)\n\n![Remote](http://x.y/z.png)\n\n"
+        "![Gone](gone.png)\n"
+    )
+    ms = Manuscript.from_source(src, base_dir=tmp_path)
+    out = Renderer(ms, {}).to_html(tmp_path / "d.html")
+    text = out.read_text(encoding="utf-8")
+    assert "data:image/png;base64," in text
+    assert 'src="http://x.y/z.png"' in text
+    assert 'src="gone.png"' in text
+    assert "<title>A test manuscript</title>" in text
+    assert 'lang="en"' in text
+
+
+def test_the_standalone_html_title_falls_back_to_the_file_stem(tmp_path):
+    from epy_papers._core._authoring import Manuscript
+
+    ms = Manuscript.from_source("---\nabstract: {en: A.}\n---\n\n# H\n")
+    out = Renderer(ms, {}).to_html(tmp_path / "stem name.html")
+    assert "<title>stem name</title>" in out.read_text(encoding="utf-8")
+
+
+def test_the_preview_numbers_sections():
+    fragment = _renderer("generic-manuscript").to_html_fragment()
+    assert 'class="header-section-number"' in fragment

@@ -105,7 +105,7 @@ class TestAllContract:
         "ValidationResult",
         "Warning",
         "Severity",
-        "PandocMissingError",
+        "MarkdownEngineError",
         "available_journals",
         "journal_profile",
         "load_journals",

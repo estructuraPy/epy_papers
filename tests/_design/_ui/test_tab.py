@@ -608,7 +608,7 @@ def test_faithful_preview_no_line_numbers_when_off():
 
 
 def test_fast_preview_numbers_per_visual_row():
-    # The in-process (no-pandoc) preview must use the SAME per-visual-row
+    # The fast in-process preview must use the SAME per-visual-row
     # gutter as the faithful one, not a per-paragraph counter.
     from epy_papers._design._ui.tab import _build_preview_html
 
@@ -1003,17 +1003,9 @@ def test_the_html_export_receives_the_expanded_block(
     from epy_papers._core import _renderer
     from epy_papers._core._authoring import Manuscript
 
-    seen: list[str] = []
-
-    class _Pandoc:
-        def convert_text(self, text: str, **_options: object) -> str:
-            seen.append(text)
-            return ""
-
-    monkeypatch.setattr(
-        _renderer.Renderer, "_require_pandoc", lambda _self: _Pandoc()
-    )
     src = "---\ntitle: T\nabstract: A.\n---\n\n```flow\na -> b\n```\n"
-    _renderer.Renderer(Manuscript.from_source(src), {}).to_html_fragment()
-    assert "```{=html}" in seen[0]
-    assert "<figure data-lang='en'>a -> b</figure>" in seen[0]
+    fragment = _renderer.Renderer(
+        Manuscript.from_source(src), {}
+    ).to_html_fragment()
+    assert "<figure data-lang='en'>a -> b</figure>" in fragment
+    assert "language-flow" not in fragment

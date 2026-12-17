@@ -283,8 +283,8 @@ de `out_path.suffix` cuando no se especifica `fmt`. Valores admitidos para `fmt`
 ruta = paper.to_draft("ieee_access", Path("borrador_ieee.docx"))
 ```
 
-Lanza `PandocMissingError` cuando Pandoc no está instalado y `OSError` para
-fallos de entrada/salida.
+Lanza `MarkdownEngineError` cuando el motor Markdown de `epy_export` no está
+instalado y `OSError` para fallos de entrada/salida.
 
 ### Paper.render_notes
 
@@ -384,11 +384,11 @@ cuando no hay hallazgos de severidad ERROR.
 ## Clases de excepción
 
 ```python
-from epy_papers import PandocMissingError
+from epy_papers import MarkdownEngineError
 ```
 
-Lanzada por `Paper.to_draft` y `Paper.render_notes` cuando Pandoc no se
-encuentra en el PATH del sistema o a través de `pypandoc-binary`.
+Lanzada por `Paper.to_draft` cuando el extra `markdown` de `epy_export`
+(markdown-it-py, python-docx y sus complementos) no está instalado.
 
 
 # Editor de escritorio
@@ -490,8 +490,8 @@ insertar.](__SHOT_DESIGN_BLOCK__)
 
 ## DOCX (Word)
 
-La exportación DOCX usa Pandoc con la plantilla DOCX de referencia de la
-revista. El documento de referencia establece los estilos (fuentes de títulos,
+La exportación DOCX la escribe en proceso el motor de `epy_export` sobre la
+plantilla DOCX de referencia de la revista. El documento de referencia establece los estilos (fuentes de títulos,
 espaciado de párrafos, formato de citas) para que el archivo resultante esté
 listo para enviar.
 
@@ -517,7 +517,7 @@ portales de revistas que acepten fuente LaTeX.
 ## PDF
 
 La exportación PDF compila el fuente LaTeX con `pdflatex`. Requiere una
-instalación de LaTeX funcional además de Pandoc.
+instalación de LaTeX funcional (un motor en el `PATH` o un TinyTeX privado).
 
 ```python
 paper.to_draft("ieee_access", Path("borrador.pdf"), fmt="pdf")

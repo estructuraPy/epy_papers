@@ -110,7 +110,7 @@ Ciencia y Tecnología, …).
   `elsarticle`, `ascelike-new`, `achemso`, `revtex4-2`, T&F `interact`) — the
   most faithful route; the profile names the class + options.
 - **DOCX manuscript** for Word-only journals (ACI forbids LaTeX; Lancet/NEJM
-  prefer Word) — Pandoc + a manuscript reference doc parameterised by the
+  prefer Word) — the `epy_export` Word writer + a manuscript reference doc parameterised by the
   profile (double-spaced, line-numbered, single-column).
 - **PDF preview** from either, for the author.
 
@@ -190,11 +190,11 @@ One universal manuscript (single column, double spaced, continuous line
 numbers, 12 pt serif, Letter/A4) parameterised per profile
 (`src/epy_papers/_core/renderer/__init__.py`):
 
-- **DOCX** — Pandoc + a generated reference document
+- **DOCX** — the `epy_export` Word writer + a generated reference document
   (`src/epy_papers/_config/_templates/submission.docx`, built by
   `src/epy_papers/epy_suite_connect/_packaging/make_reference_docx.py`) carrying the
   body font, double spacing, page geometry and heading styles.
-- **LaTeX / PDF** — Pandoc +
+- **LaTeX / PDF** — the `epy_export` LaTeX body +
   `src/epy_papers/_config/_templates/manuscript.latex` plus the
   journal's **official class** when bundled
   (`src/epy_papers/_config/_vendor/`): `elsarticle` (Elsevier),

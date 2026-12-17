@@ -9,10 +9,10 @@ following third-party components, each governed by its own license.
 | Component | License | Notes |
 |---|---|---|
 | [Qt for Python (PySide6)](https://www.qt.io/qt-for-python) | LGPL-3.0 | Dynamically linked. The frozen distribution keeps the Qt shared libraries as separate files (PyInstaller onedir layout), so they can be replaced as required by the LGPL. Source: <https://code.qt.io/> |
-| [Pandoc](https://github.com/jgm/pandoc) | GPL-2.0-or-later | Distributed as a separate, unmodified executable (`pandoc`) invoked as an external tool — mere aggregation, not a derived work. Source code: <https://github.com/jgm/pandoc> |
-| [pypandoc](https://github.com/JessicaTegner/pypandoc) | MIT | Python wrapper used to call Pandoc. |
+| [markdown-it-py](https://github.com/executablebooks/markdown-it-py), [mdit-py-plugins](https://github.com/executablebooks/mdit-py-plugins), [linkify-it-py](https://github.com/tsutsu3/linkify-it-py) | MIT | The Markdown engine of `epy_export` (parsing). |
+| [Pygments](https://pygments.org/) | BSD-2-Clause | Code highlighting in the Markdown engine. |
 | [PyYAML](https://pyyaml.org/) | MIT | Parses the manuscript YAML front matter. |
-| [python-docx](https://github.com/python-openxml/python-docx) | MIT | Build-time only — generates the Word submission reference document. |
+| [python-docx](https://github.com/python-openxml/python-docx) | MIT | Writes the Word draft and generates the submission reference document. |
 | [PyInstaller](https://pyinstaller.org/) | GPL-2.0 with bootloader exception | Build-time only; the exception explicitly permits distributing frozen applications under any license. |
 | [Inno Setup](https://jrsoftware.org/isinfo.php) | Inno Setup License | Build-time only (Windows installer compiler). |
 

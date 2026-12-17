@@ -175,7 +175,7 @@ def main() -> int:
     if tab is not None:
         tab.set_initial_text(DEMO_PAPER, path=None)
     win.show()
-    # Let the Pandoc-driven preview paint before the first grab.
+    # Let the in-process preview paint before the first grab.
     pump(app, 3500)
 
     print("English:")

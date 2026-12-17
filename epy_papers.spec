@@ -2,10 +2,8 @@
 # PyInstaller spec for epy_papers: portable onedir build.
 
 from pathlib import Path as _Path
-import pypandoc
 from PyInstaller.utils.hooks import (
     collect_data_files,
-    collect_dynamic_libs,
     collect_submodules,
 )
 
@@ -16,7 +14,11 @@ _ICON_PATH = _Path("src/epy_papers/_config/_media/epy_papers.ico")
 _ICON = str(_ICON_PATH) if _ICON_PATH.exists() else None
 
 datas = []
-datas += collect_data_files("pypandoc", include_py_files=False)
+# The Markdown engine (epy_export) reads its declared data (citation styles,
+# highlight classes, LaTeX symbols, Word look) by path, and python-docx
+# carries its default Word template as package data.
+datas += collect_data_files("epy_export", include_py_files=False)
+datas += collect_data_files("docx", include_py_files=False)
 
 _CONFIG = _Path("src/epy_papers/_config")
 datas += [
@@ -26,17 +28,16 @@ datas += [
 ]
 
 binaries = []
-binaries += collect_dynamic_libs("pypandoc")
-_pandoc = pypandoc.get_pandoc_path()
-# On Windows, pypandoc-binary ships pandoc.exe; on Linux/macOS it ships
-# a plain `pandoc` binary.  Append .exe only on Windows so the spec
-# works unmodified on both platforms.
-import sys as _sys
-if _sys.platform == "win32" and not _pandoc.lower().endswith(".exe"):
-    _pandoc += ".exe"
-binaries.append((_pandoc, "pypandoc/files"))
 
-hiddenimports = collect_submodules("pypandoc") + [
+# The engine modules are imported inside functions of epy_export's door and
+# Pygments loads its lexers by name, so neither is visible statically.
+hiddenimports = (
+    collect_submodules("epy_export._core")
+    + collect_submodules("markdown_it")
+    + collect_submodules("mdit_py_plugins")
+    + collect_submodules("linkify_it")
+    + collect_submodules("pygments")
+) + [
     "epy_papers._config",
     "epy_papers._config._catalogs",
     "epy_papers._config._citations",

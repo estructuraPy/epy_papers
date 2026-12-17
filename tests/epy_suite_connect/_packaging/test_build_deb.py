@@ -211,9 +211,6 @@ def test_build_data_tar_includes_the_icon_when_present(tmp_path: Path):
             n.startswith(f"./usr/lib/{bd.PKG_NAME}/epy_papers/")
             for n in names
         )
-        assert any(
-            n.startswith(f"./usr/lib/{bd.PKG_NAME}/pypandoc/") for n in names
-        )
 
 
 def test_build_data_tar_warns_and_continues_without_an_icon(
@@ -235,40 +232,12 @@ def test_build_data_tar_warns_and_continues_without_an_icon(
         )
 
 
-def test_build_data_tar_excludes_stray_binary_extensions(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-):
-    """The real pypandoc install on this machine has no bare ``.so``/ ``.bin``.
-
-    files to trigger this guard (only the ``pandoc``-stem check above ever
-    fires for real) -- a fake pypandoc tree with one proves the second,
-    otherwise-dead-looking check is real and independent.
-    """
-    fake_pypandoc = tmp_path / "pypandoc"
-    fake_pypandoc.mkdir()
-    (fake_pypandoc / "__init__.py").write_text("", encoding="utf-8")
-    (fake_pypandoc / "helper.so").write_bytes(b"\x00")
-    monkeypatch.setattr(bd, "PYPANDOC_SRC", fake_pypandoc)
-
+def test_build_data_tar_ships_no_binaries():
+    """The payload is pure Python and data: no executables or libraries."""
     data = bd._build_data_tar(Path("/does/not/exist.png"))
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tf:
         names = tf.getnames()
-    assert not any(n.endswith("helper.so") for n in names)
-    assert any(n.endswith("__init__.py") for n in names)  # sibling ships
-
-
-def test_build_data_tar_excludes_pandoc_binaries():
-    """The apt ``pandoc`` dependency provides the binary; bundling pypandoc's.
-
-    own copy would ship two, architecture-mismatched pandocs.
-    """
-    data = bd._build_data_tar(Path("/does/not/exist.png"))
-    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tf:
-        names = tf.getnames()
-    assert not any(
-        n.endswith((".exe", ".bin", ".so")) for n in names
-    )
-    assert not any(Path(n).stem == "pandoc" for n in names)
+    assert not any(n.endswith((".exe", ".bin", ".so")) for n in names)
 
 
 def test_main_builds_a_real_deb_into_a_temp_out_dir(

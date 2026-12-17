@@ -6,11 +6,11 @@
   Layout specifics (page size, line numbers) are submission-time concerns
   handled by the DOCX/LaTeX routes; this HTML is the author preview.
 -->
-<html lang="$lang$">
+<html lang="$lang">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>$title$</title>
+  <title>$title</title>
   <style>
     html { font-size: 12pt; }
     body {
@@ -30,14 +30,8 @@
     figcaption { font-style: italic; font-size: 0.95rem; }
     code { font-family: "Courier New", monospace; }
   </style>
-$for(header-includes)$
-  $header-includes$
-$endfor$
 </head>
 <body>
-$if(title)$
-<h1>$title$</h1>
-$endif$
-$body$
+$body
 </body>
 </html>

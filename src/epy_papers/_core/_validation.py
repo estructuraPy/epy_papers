@@ -276,5 +276,5 @@ def _check_citation(res, profile, name):
         res.add(
             "citation-style",
             Severity.INFO,
-            f"{name} has no bundled CSL; references use the Pandoc default.",
+            f"{name} has no bundled CSL; references use the default style.",
         )

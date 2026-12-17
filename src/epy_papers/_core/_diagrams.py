@@ -47,7 +47,7 @@ def diagram_identity() -> str:
 def expand(markdown: str, language: str) -> str:
     """Replace every diagram fence by the owner's raw-HTML fence.
 
-    For the Pandoc HTML paths, which pass the raw fence through.
+    For the HTML paths, which pass the raw fence through.
 
     Args:
         markdown: The manuscript Markdown.

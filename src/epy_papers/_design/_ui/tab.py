@@ -500,14 +500,14 @@ def _wants_line_numbers(profile: dict | None) -> bool:
 def _build_preview_faithful(
     text: str, profile: dict | None, base_dir: Path | None = None
 ) -> str:
-    """Render a WYSIWYG preview through the export's Pandoc pipeline.
+    """Render a WYSIWYG preview through the export's rendering engine.
 
-    The body is rendered by Pandoc exactly as it would be exported — citations
-    resolved with the journal's CSL, numbered sections, double-blind author
-    stripping — wrapped in the journal's page geometry, with MathJax
-    typesetting equations and real per-visual-line numbering when the journal
-    requires it. Raises when Pandoc is unavailable so the caller can fall back
-    to the fast preview.
+    The body is rendered by the engine exactly as it would be exported —
+    citations resolved with the journal's style, numbered sections,
+    double-blind author stripping — wrapped in the journal's page geometry,
+    with MathJax typesetting equations and real per-visual-line numbering
+    when the journal requires it. Raises when the engine is unavailable so
+    the caller can fall back to the fast preview.
     """
     from epy_papers import Paper  # noqa: PLC0415
     from epy_papers._core._renderer import Renderer  # noqa: PLC0415
@@ -1094,7 +1094,7 @@ class PaperTab(EditorTabMixin, QWidget):
         """Render the buffer into the preview view.
 
         With a journal selected, the preview is rendered through the export's
-        Pandoc pipeline (faithful WYSIWYG); if Pandoc is unavailable or the
+        engine (faithful WYSIWYG); if the engine is unavailable or the
         render fails, it falls back to the fast in-process preview.
         """
         text = self.editor.toPlainText()

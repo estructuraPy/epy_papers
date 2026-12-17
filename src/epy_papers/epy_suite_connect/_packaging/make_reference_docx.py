@@ -1,18 +1,18 @@
 """Build the submission reference DOCX used by the DOCX renderer.
 
 Run this once (or whenever the manuscript house style changes) to regenerate
-``src/epy_papers/_config/_templates/submission.docx``. Pandoc
-copies the paragraph and character styles from this reference document into
-every DOCX draft, so the manuscript inherits the universal submission look:
+``src/epy_papers/_config/_templates/submission.docx``. The ``epy_export``
+Word writer copies the paragraph and character styles from this reference
+document into every DOCX draft, so the manuscript inherits the universal submission look:
 
 - US Letter, 1-inch margins.
 - Times New Roman 12 pt body.
 - Double line spacing.
-- Heading styles Pandoc maps to (``Title``, ``Heading 1..4``).
+- Heading styles the writer maps to (``Title``, ``Heading 1..4``).
 
 This is a build-time tool, not a runtime dependency: it requires
 ``python-docx`` (installed via the ``dev`` extra), while the library itself
-only needs ``pypandoc``.
+only needs ``epy_export[markdown]``.
 
 Usage::
 
@@ -43,7 +43,7 @@ _REF_DIR = (
 def _add_line_numbering(section) -> None:
     """Enable continuous line numbering on a section's properties.
 
-    Pandoc copies the reference document's section properties into the draft,
+    The writer copies the reference document's section properties into the draft,
     so journals whose profile asks for numbered lines get them in the DOCX.
     """
     sect_pr = section._sectPr
@@ -67,7 +67,7 @@ def build(line_numbered: bool = False) -> Path:
     """Build a reference DOCX and return its path.
 
     With ``line_numbered`` the section enables continuous line numbering so
-    Pandoc-produced drafts inherit it for journals that require numbered lines.
+    drafts inherit it for journals that require numbered lines.
     """
     doc = Document()
 
@@ -100,7 +100,7 @@ def build(line_numbered: bool = False) -> Path:
         style.font.name = BODY_FONT
         _set_double_spacing(style.paragraph_format)
 
-    # Seed paragraphs so Pandoc has every style instantiated to copy.
+    # Seed paragraphs so the writer has every style instantiated to copy.
     doc.add_paragraph("Title", style="Title")
     for level in range(1, 5):
         doc.add_paragraph(f"Heading {level}", style=f"Heading {level}")

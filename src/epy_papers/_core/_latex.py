@@ -20,11 +20,13 @@ import urllib.request
 from pathlib import Path
 
 __all__ = [
+    "LatexBuildError",
     "LatexMissingError",
     "DOWNLOAD_MB",
     "find_engine",
     "install_tinytex",
     "managed_root",
+    "texinputs",
 ]
 
 # Pinned, self-contained TinyTeX bundle (no CTAN round-trip at install time).
@@ -42,14 +44,33 @@ _BASE_URL = (
 # Approximate download size, shown in the install prompt.
 DOWNLOAD_MB = 70
 
-# Engines pandoc can drive, in order of preference. pdflatex is Pandoc's
-# default and the most compatible with the bundled journal classes; xelatex /
-# lualatex follow for documents that need system fonts.
+# Engines the PDF export can drive, in order of preference. pdflatex is the
+# most compatible with the bundled journal classes; xelatex / lualatex follow
+# for documents that need system fonts.
 _ENGINES = ("pdflatex", "xelatex", "lualatex", "tectonic")
 
 
 class LatexMissingError(RuntimeError):
     """Raised when PDF export needs a LaTeX engine and none is installed."""
+
+
+class LatexBuildError(RuntimeError):
+    """Raised when the LaTeX engine fails; names its first error."""
+
+
+def texinputs(class_dir: Path) -> dict[str, str]:
+    """Return the environment of a LaTeX run that finds the bundled classes.
+
+    The trailing path separator keeps the standard texmf trees in the search
+    path (TinyTeX then auto-installs any missing CTAN packages). The process
+    environment itself is left as it was.
+
+    Args:
+        class_dir: The directory holding the bundled ``.cls`` files.
+    """
+    env = dict(os.environ)
+    env["TEXINPUTS"] = f"{class_dir}{os.pathsep}{env.get('TEXINPUTS', '')}"
+    return env
 
 
 def managed_root() -> Path:

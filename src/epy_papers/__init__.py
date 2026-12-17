@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING
 # side effect fired from an unrelated import is how it stops being
 # reviewable.
 from epy_export import pin_system_icu
+from epy_export.epy_suite_connect import MarkdownEngineError
 
 pin_system_icu()
 
@@ -57,7 +58,6 @@ from epy_papers._core._catalog import (  # noqa: E402
     remove_user_journal,
     user_journals_path,
 )
-from epy_papers._core._renderer import PandocMissingError  # noqa: E402
 from epy_papers._core._validation import (  # noqa: E402
     Severity,
     ValidationResult,
@@ -77,7 +77,7 @@ __all__ = [
     "ValidationResult",
     "Warning",
     "Severity",
-    "PandocMissingError",
+    "MarkdownEngineError",
     "available_journals",
     "journal_profile",
     "load_journals",
