@@ -3315,3 +3315,17 @@ def test_insert_diagram_reports_an_owner_that_cannot_be_reached(
     monkeypatch.setattr(tab, "insert_diagram", refuse)
     window._insert_diagram()
     assert seen == [("warning", "the diagram owner cannot be imported")]
+
+
+def test_closing_the_window_leaves_no_preview_directory(window, qapp) -> None:
+    """A window closed by the user removes every tab's preview directory."""
+    tab = window._new_tab()
+    tab.editor.setPlainText("# Close me\n")
+    tab._render_now()
+    folder = tab._preview_tmp_dir
+    assert folder is not None and folder.is_dir()
+    for index in range(window.tabs.count()):
+        window.tabs.widget(index)._dirty = False
+    assert window.close()
+    qapp.processEvents()
+    assert not folder.exists()
