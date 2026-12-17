@@ -879,18 +879,21 @@ def test_the_preview_html_carries_the_format_columns_without_a_journal():
         _themes.set_active_format(before)
 
 
-def test_a_composed_sheet_that_does_not_extend_the_identity_is_refused(
-    monkeypatch,
-):
-    import epy_export.epy_suite_connect as door
+def test_the_composed_structure_follows_the_numbering_a_format_declares():
+    from epy_export.epy_suite_connect import identity_css_parts
 
-    monkeypatch.setattr(door, "identity_css", lambda *_a: "unrelated")
+    from epy_papers._core import _themes
+
+    theme = _themes.get(_themes.ACTIVE_THEME_ID)
+    own, _ = identity_css_parts(theme.id)
+    composed, _ = identity_css_parts(theme.id, "magazine")
     tab_module._design_css.cache_clear()
     try:
-        with pytest.raises(ValueError, match="no longer extends"):
-            tab_module._design_css("magazine")
+        css = tab_module._design_css("magazine")
     finally:
         tab_module._design_css.cache_clear()
+    assert composed in css
+    assert own == theme.structure_css
 
 
 class _StandInDiagramOwner:

@@ -178,7 +178,9 @@ def _design_css(format_id: str | None = None) -> str:
     and body composition) by the export door. Cleared on every theme
     change.
     """
-    from epy_export.epy_suite_connect import identity_css  # noqa: PLC0415
+    from epy_export.epy_suite_connect import (  # noqa: PLC0415
+        identity_css_parts,
+    )
 
     from epy_papers._core import _themes as _t  # noqa: PLC0415
     from epy_papers._core._design import design_css  # noqa: PLC0415
@@ -186,20 +188,16 @@ def _design_css(format_id: str | None = None) -> str:
     theme = _t.get(_t.ACTIVE_THEME_ID)
     structure = theme.structure_css
     if structure and format_id is not None:
-        composed = identity_css(theme.id, format_id)
-        if not composed.startswith(structure):
-            raise ValueError(
-                "the door's composed stylesheet no longer extends the "
-                f"identity stylesheet of {theme.id!r}"
-            )
+        # The page format may change the structure itself (a magazine
+        # numbers no heading), so the composed structure replaces the
+        # identity's own rather than extending it.
+        structure, page = identity_css_parts(theme.id, format_id)
         # The door writes the page composition for a standalone document
         # (``body``); the preview keeps the sheet inside ``.page``, so the
         # body rules are scoped to the page body or the shell itself would
         # split into columns.
         structure += re.sub(
-            r"(?m)^body\s*\{",
-            ".page .body-section {",
-            composed[len(structure) :],
+            r"(?m)^body\s*\{", ".page .body-section {", page
         )
     return design_css(theme, scope="") + "\n" + structure
 
