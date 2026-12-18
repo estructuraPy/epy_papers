@@ -1012,3 +1012,19 @@ def test_the_html_export_receives_the_expanded_block(
     ).to_html_fragment()
     assert "<figure data-lang='en'>a -> b</figure>" in fragment
     assert "language-flow" not in fragment
+
+
+def test_cleanup_preview_tmp_without_a_finalizer(qapp_2, tmp_path):
+    """A directory with no armed finalizer is removed and forgotten."""
+    widget = tab_mod.PaperTab()
+    try:
+        folder = tmp_path / "preview"
+        folder.mkdir()
+        widget._preview_tmp_dir = folder
+        widget._preview_tmp_finalizer = None
+        widget.cleanup_preview_tmp()
+        assert not folder.exists()
+        assert widget._preview_tmp_dir is None
+        assert widget._preview_tmp_finalizer is None
+    finally:
+        widget.deleteLater()

@@ -137,3 +137,13 @@ def test_an_identity_the_gallery_does_not_show_leaves_its_own_choice(
     source.write_text("# T\n", encoding="utf-8")
     dialog = _dialog(source, identity_id="a-custom-theme")
     assert dialog.layout_name != "a-custom-theme"
+
+
+def test_an_unlisted_page_format_keeps_the_gallery_default(
+    qapp, scratch_settings, tmp_path: Path
+) -> None:
+    # A format the gallery does not offer must not select anything.
+    source = tmp_path / "articulo.md"
+    source.write_text("# T\n", encoding="utf-8")
+    dialog = _dialog(source, page_format="not-a-listed-format")
+    assert dialog.document_type in dialog._doc_gallery.ids()
