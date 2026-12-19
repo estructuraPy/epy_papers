@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from importlib import resources
 
+import pytest
 from epy_export.epy_suite_connect import citation_style_names
 
 import epy_papers as ep
@@ -96,3 +97,14 @@ def test_leaf_objects_are_inline_single_line():
     ]
     # 50 journals + the _schema block both render as single-line leaves.
     assert len(profile_lines) >= 50
+
+
+def test_user_catalogue_with_a_non_object_top_level_is_refused_by_path(
+    tmp_path, monkeypatch
+):
+    """A user catalogue that is not a JSON object warns naming its path."""
+    path = tmp_path / "journals.epyson"
+    path.write_text("[1, 2]", encoding="utf-8")
+    monkeypatch.setenv("EPY_PAPERS_USER_JOURNALS", str(path))
+    with pytest.warns(UserWarning, match="top level"):
+        assert ep.load_user_journals() == {}

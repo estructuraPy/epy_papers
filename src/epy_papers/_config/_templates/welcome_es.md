@@ -353,7 +353,7 @@ add_journal(
 ```
 
 Agrega o actualiza un perfil de revista en el catálogo de usuario escribible
-(`~/.epy_papers/journals.json`, o `$EPY_PAPERS_USER_JOURNALS`), combinado sobre el
+(`~/.epy_papers/journals.epyson`, o `$EPY_PAPERS_USER_JOURNALS`), combinado sobre el
 catálogo incluido para que sobreviva a las actualizaciones de la app. En el
 editor, el botón **+** junto al selector de revista abre un diálogo equivalente
 y la nueva revista aparece de inmediato en el selector. `remove_user_journal(id)`

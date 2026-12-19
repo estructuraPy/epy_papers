@@ -6,25 +6,33 @@ typed view are domain logic, not re-exports.
 
 from __future__ import annotations
 
-import json
 import os
 import warnings
-from importlib import resources
 from pathlib import Path
 from typing import Any
+
+from epy_kepygit.epy_suite_connect import (
+    ConfigStore,
+        read_epyson,
+    write_epyson,
+)
+
+_CONFIG = Path(__file__).resolve().parents[1] / "_config"
+_STORE = ConfigStore("epy_papers", _CONFIG)
+_BUNDLED = _CONFIG / "_catalogs" / "journals.epyson"
 
 
 def user_journals_path() -> Path:
     """Return the writable catalog where user-added journals are stored.
 
-    Defaults to ``~/.epy_papers/journals.json``; override with the
+    Defaults to ``~/.epy_papers/journals.epyson``; override with the
     ``EPY_PAPERS_USER_JOURNALS`` environment variable. User journals persist
     across app updates and merge on top of the bundled catalog.
     """
     override = os.environ.get("EPY_PAPERS_USER_JOURNALS")
     if override:
         return Path(override)
-    return Path.home() / ".epy_papers" / "journals.json"
+    return Path.home() / ".epy_papers" / "journals.epyson"
 
 
 def load_user_journals() -> dict[str, dict[str, Any]]:
@@ -40,8 +48,8 @@ def load_user_journals() -> dict[str, dict[str, Any]]:
     if not path.is_file():
         return {}
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError) as exc:
+        data = read_epyson(path)
+    except (ValueError, OSError) as exc:
         warnings.warn(
             f"User journal catalog at {path} could not be read and will be "
             f"ignored: {exc}",
@@ -59,12 +67,7 @@ def load_journals() -> dict[str, dict[str, Any]]:
     catalog, so a user can add new venues or tweak an existing profile without
     touching the shipped data.
     """
-    text = (
-        resources.files("epy_papers._config._catalogs")
-        .joinpath("journals.epyson")
-        .read_text(encoding="utf-8")
-    )
-    data = json.loads(text)
+    data = _STORE.read_file(_BUNDLED)
     catalog = {
         k: v
         for k, v in data.items()
@@ -72,35 +75,6 @@ def load_journals() -> dict[str, dict[str, Any]]:
     }
     catalog.update(load_user_journals())
     return catalog
-
-
-def _dumps_compact(obj: Any, level: int = 0) -> str:
-    """Serialize JSON keeping leaf objects (all-scalar dicts) on one line."""
-    ind, ind1 = "  " * level, "  " * (level + 1)
-    if isinstance(obj, dict):
-        if not obj:
-            return "{}"
-        if all(not isinstance(v, (dict, list)) for v in obj.values()):
-            inner = ", ".join(
-                f"{json.dumps(k, ensure_ascii=False)}: "
-                f"{json.dumps(v, ensure_ascii=False)}"
-                for k, v in obj.items()
-            )
-            return "{" + inner + "}"
-        lines = [
-            f"{ind1}{json.dumps(k, ensure_ascii=False)}: "
-            f"{_dumps_compact(v, level + 1)}"
-            for k, v in obj.items()
-        ]
-        return "{\n" + ",\n".join(lines) + f"\n{ind}}}"
-    if isinstance(obj, list):
-        if not obj:
-            return "[]"
-        if all(not isinstance(v, (dict, list)) for v in obj):
-            return json.dumps(obj, ensure_ascii=False)
-        lines = [f"{ind1}{_dumps_compact(v, level + 1)}" for v in obj]
-        return "[\n" + ",\n".join(lines) + f"\n{ind}]"
-    return json.dumps(obj, ensure_ascii=False)
 
 
 def add_journal(journal_id: str, profile: dict[str, Any]) -> Path:
@@ -118,8 +92,8 @@ def add_journal(journal_id: str, profile: dict[str, Any]) -> Path:
     current: dict[str, Any] = {}
     if path.is_file():
         try:
-            current = json.loads(path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, OSError) as exc:
+            current = read_epyson(path)
+        except (ValueError, OSError) as exc:
             warnings.warn(
                 f"User journal catalog at {path} is unreadable; existing "
                 f"entries will be lost when the new journal is written: {exc}",
@@ -128,14 +102,13 @@ def add_journal(journal_id: str, profile: dict[str, Any]) -> Path:
             )
             current = {}
     current[journal_id] = dict(profile)
-    path.write_text(_dumps_compact(current) + "\n", encoding="utf-8")
-    return path
+    return write_epyson(path, current)
 
 
 def remove_user_journal(journal_id: str) -> bool:
     """Delete a user journal profile; return ``True`` if one was removed.
 
-    Raises ``OSError`` or ``json.JSONDecodeError`` when the catalog file
+    Raises ``OSError`` or ``ValueError`` when the catalog file
     exists but cannot be read or parsed, so callers can distinguish between
     "journal not in catalog" (``False`` return) and "catalog is unreadable"
     (exception).
@@ -143,11 +116,11 @@ def remove_user_journal(journal_id: str) -> bool:
     path = user_journals_path()
     if not path.is_file():
         return False
-    current = json.loads(path.read_text(encoding="utf-8"))
+    current = read_epyson(path)
     if journal_id not in current:
         return False
     del current[journal_id]
-    path.write_text(_dumps_compact(current) + "\n", encoding="utf-8")
+    write_epyson(path, current)
     return True
 
 

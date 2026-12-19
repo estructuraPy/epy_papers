@@ -5,7 +5,6 @@ from typing import Any, cast
 import pytest
 
 import epy_papers as ep
-from epy_papers._core._catalog import _dumps_compact
 
 
 def test_public_names_present():
@@ -143,7 +142,7 @@ def test_remove_user_journal_with_no_catalog_file_returns_false(
 def test_remove_user_journal_absent_from_an_existing_catalog_returns_false(
     tmp_path, monkeypatch
 ):
-    catalog = tmp_path / "journals.json"
+    catalog = tmp_path / "journals.epyson"
     monkeypatch.setenv("EPY_PAPERS_USER_JOURNALS", str(catalog))
     ep.add_journal("present", {"name": "Present Journal"})
     assert ep.remove_user_journal("not-present") is False
@@ -151,34 +150,21 @@ def test_remove_user_journal_absent_from_an_existing_catalog_returns_false(
     assert "present" in ep.load_user_journals()
 
 
-def test_dumps_compact_leaf_list_stays_on_one_line():
-    assert _dumps_compact([1, 2, "three"]) == '[1, 2, "three"]'
-
-
-def test_dumps_compact_empty_list_is_bracket_pair():
-    assert _dumps_compact([]) == "[]"
-
-
-def test_dumps_compact_list_of_dicts_expands_multiline():
-    result = _dumps_compact([{"a": 1}, {"b": 2}])
-    assert result == '[\n  {"a": 1},\n  {"b": 2}\n]'
-
-
-def test_dumps_compact_round_trips_through_add_journal_with_a_list_field(
+def test_add_journal_round_trips_through_add_journal_with_a_list_field(
     tmp_path, monkeypatch
 ):
     """A profile field holding a list of mappings parses back unchanged."""
     import json
 
     monkeypatch.setenv(
-        "EPY_PAPERS_USER_JOURNALS", str(tmp_path / "journals.json")
+        "EPY_PAPERS_USER_JOURNALS", str(tmp_path / "journals.epyson")
     )
     ep.add_journal(
         "list-field-journal",
         {"name": "N", "reviewers": [{"name": "R1"}, {"name": "R2"}]},
     )
     written = json.loads(
-        (tmp_path / "journals.json").read_text(encoding="utf-8")
+        (tmp_path / "journals.epyson").read_text(encoding="utf-8")
     )
     assert written["list-field-journal"]["reviewers"] == [
         {"name": "R1"},

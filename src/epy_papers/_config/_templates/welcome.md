@@ -348,7 +348,7 @@ add_journal(
 ```
 
 Adds or updates a journal profile in the writable user catalog
-(`~/.epy_papers/journals.json`, or `$EPY_PAPERS_USER_JOURNALS`), merged on top of
+(`~/.epy_papers/journals.epyson`, or `$EPY_PAPERS_USER_JOURNALS`), merged on top of
 the bundled catalog so it survives app updates. In the desktop editor the **+**
 button beside the Journal selector opens a dialog that does the same, and the
 new journal appears in the selector immediately. `remove_user_journal(id)`
