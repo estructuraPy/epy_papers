@@ -328,26 +328,26 @@ def test_new_journal_rejected_dialog_adds_nothing(
     window, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ):
     monkeypatch.setenv(
-        "EPY_PAPERS_USER_JOURNALS", str(tmp_path / "journals.json")
+        "EPY_PAPERS_USER_JOURNALS", str(tmp_path / "journals.epyson")
     )
     before = window._journal_combo.count()
     _mock_new_journal_exec(monkeypatch, accept=False)
     window._new_journal()
     assert window._journal_combo.count() == before
-    assert not (tmp_path / "journals.json").exists()
+    assert not (tmp_path / "journals.epyson").exists()
 
 
 def test_new_journal_requires_id_and_name(
     window, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ):
     monkeypatch.setenv(
-        "EPY_PAPERS_USER_JOURNALS", str(tmp_path / "journals.json")
+        "EPY_PAPERS_USER_JOURNALS", str(tmp_path / "journals.epyson")
     )
     seen = _no_modals(monkeypatch)
     _mock_new_journal_exec(monkeypatch, accept=True)  # empty id/name
     window._new_journal()
     assert seen and "required" in seen[0][1]
-    assert not (tmp_path / "journals.json").exists()
+    assert not (tmp_path / "journals.epyson").exists()
 
 
 def test_new_journal_success_adds_selects_and_reports(
@@ -357,12 +357,14 @@ def test_new_journal_success_adds_selects_and_reports(
 
     status bar names it -- the counter-example to the two guards above.
     """
-    catalog = tmp_path / "journals.json"
+    catalog = tmp_path / "journals.epyson"
     monkeypatch.setenv("EPY_PAPERS_USER_JOURNALS", str(catalog))
+    seen = _no_modals(monkeypatch)
     _mock_new_journal_exec(
         monkeypatch, accept=True, jid="my-new-journal", name="My New Journal"
     )
     window._new_journal()
+    assert seen == []
     assert catalog.exists()
     assert window._current_journal_id() == "my-new-journal"
     assert "My New Journal" in window.statusBar().currentMessage()
@@ -375,7 +377,7 @@ def test_new_journal_reports_a_write_failure(
     import epy_papers
 
     monkeypatch.setenv(
-        "EPY_PAPERS_USER_JOURNALS", str(tmp_path / "journals.json")
+        "EPY_PAPERS_USER_JOURNALS", str(tmp_path / "journals.epyson")
     )
     seen = _no_modals(monkeypatch)
     monkeypatch.setattr(

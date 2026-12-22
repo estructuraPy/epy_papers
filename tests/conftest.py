@@ -50,6 +50,31 @@ def _temp_files_live_under_tmp_path(
     yield scratch
 
 
+@pytest.fixture(autouse=True)
+def _no_real_modal(monkeypatch: pytest.MonkeyPatch):
+    """No test may open a real message box: an unexpected one fails loudly.
+
+    Offscreen Qt still runs a modal's event loop, and nothing ever clicks
+    it, so a message box a test did not plan for blocks the run forever
+    (the full run hung 14443 s inside ``_new_journal`` on a write error).
+    Every static ``QMessageBox`` call raises instead, naming its text; a
+    test that expects a modal records it with its own patch, applied after
+    this one. Inert where Qt was never loaded.
+    """
+    if "PySide6.QtWidgets" not in sys.modules:
+        yield
+        return
+    from PySide6.QtWidgets import QMessageBox  # noqa: PLC0415
+
+    def _refuse(*args: object, **_kwargs: object):
+        text = args[2] if len(args) > 2 else args  # noqa: PLR2004
+        raise AssertionError(f"unexpected modal: {text}")
+
+    for name in ("critical", "warning", "information", "question", "about"):
+        monkeypatch.setattr(QMessageBox, name, staticmethod(_refuse))
+    yield
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _qt_session_teardown():
     """Destroy the QApplication before interpreter shutdown.
