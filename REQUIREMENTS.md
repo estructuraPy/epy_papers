@@ -192,7 +192,7 @@ numbers, 12 pt serif, Letter/A4) parameterised per profile
 
 - **DOCX** — the `epy_export` Word writer + a generated reference document
   (`src/epy_papers/_config/_templates/submission.docx`, built by
-  `src/epy_papers/epy_suite_connect/_packaging/make_reference_docx.py`) carrying the
+  `src/epy_papers/epy_suite_connect/_installers/make_reference_docx.py`) carrying the
   body font, double spacing, page geometry and heading styles.
 - **LaTeX / PDF** — the `epy_export` LaTeX body +
   `src/epy_papers/_config/_templates/manuscript.latex` plus the

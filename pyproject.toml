@@ -28,12 +28,12 @@ epy_papers = "epy_papers._design._ui.app:main"
 packages = ["src/epy_papers"]
 # Each _config/<folder> is a sub-package (it carries an __init__.py), so
 # hatchling walks into it and bundles every asset alongside the .py files.
-# epy_suite_connect/_packaging is build/release tooling only (dev scripts,
+# epy_suite_connect/_installers is build/release tooling only (dev scripts,
 # installer sources); it is excluded so it never ships in the wheel.
-exclude = ["src/epy_papers/epy_suite_connect/_packaging"]
+exclude = ["src/epy_papers/epy_suite_connect/_installers"]
 
 [tool.ruff]
-extend-exclude = ["src/*/epy_suite_connect/_packaging", ".claude"]
+extend-exclude = ["src/*/epy_suite_connect/_installers", ".claude"]
 line-length = 79
 target-version = "py310"
 src = ["src", "tests"]
@@ -63,7 +63,7 @@ convention = "google"
 "examples/**/*.py" = ["D", "E402", "E501"]
 # Build/release tooling (installer + dev scripts) embeds shell heredocs,
 # long literal paths and sys.path bootstrap imports.
-"src/epy_papers/epy_suite_connect/_packaging/**/*.py" = ["D", "E402", "E501"]
+"src/epy_papers/epy_suite_connect/_installers/**/*.py" = ["D", "E402", "E501"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
@@ -73,4 +73,4 @@ addopts = "-ra -q --strict-markers --strict-config --cov --cov-report=term-missi
 [tool.coverage.run]
 source = ["src"]
 branch = true
-omit = ["*/tests/*", "*/__pycache__/*", "*/.venv/*", "*/_archive/*", "*/epy_suite_connect/_packaging/*"]
+omit = ["*/tests/*", "*/__pycache__/*", "*/.venv/*", "*/_archive/*", "*/epy_suite_connect/_installers/*"]

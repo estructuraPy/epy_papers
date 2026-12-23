@@ -16,7 +16,7 @@ only needs ``epy_export[markdown]``.
 
 Usage::
 
-    python src/epy_papers/epy_suite_connect/_packaging/make_reference_docx.py
+    python src/epy_papers/epy_suite_connect/_installers/make_reference_docx.py
 """
 
 from __future__ import annotations

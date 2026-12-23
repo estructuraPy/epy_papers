@@ -2,7 +2,7 @@
 ; Version 0.1.5
 ;
 ; Build from the project root AFTER running `python build.py`:
-;   ISCC.exe src\epy_papers\epy_suite_connect\_packaging\epy_papers.iss
+;   ISCC.exe src\epy_papers\epy_suite_connect\_installers\epy_papers.iss
 ;
 ; Output: dist\epy_papers-setup-0.1.5.exe
 ;
@@ -30,7 +30,7 @@
 #define AppId "{{33902761-A747-4C35-A706-2491C5932728}"
 #define AppExeName "epy_papers.exe"
 ; Paths are relative to the location of this .iss file
-; (src\epy_papers\epy_suite_connect\_packaging\). DistDir and OutputDir both
+; (src\epy_papers\epy_suite_connect\_installers\). DistDir and OutputDir both
 ; point at the repository root's dist\ — the PyInstaller staging tree that
 ; build.py produces, and where the finished setup.exe lands, matching
 ; epy_papers\_config\_media\ (reached from the folder this script lives in).

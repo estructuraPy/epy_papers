@@ -7,7 +7,7 @@ import pytest
 from docx import Document
 from docx.enum.text import WD_LINE_SPACING
 
-from epy_papers.epy_suite_connect._packaging import make_reference_docx as mrd
+from epy_papers.epy_suite_connect._installers import make_reference_docx as mrd
 
 
 def test_build_writes_us_letter_geometry_and_body_font(

@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from epy_papers.epy_suite_connect._packaging import make_icon as mi
+from epy_papers.epy_suite_connect._installers import make_icon as mi
 
 
 def _make_source_png(path: Path, size: tuple[int, int] = (300, 100)) -> None:
@@ -107,11 +107,11 @@ def test_module_raises_systemexit_when_pillow_is_unavailable(
     monkeypatch.setitem(sys.modules, "PIL", None)
     monkeypatch.delitem(
         sys.modules,
-        "epy_papers.epy_suite_connect._packaging.make_icon",
+        "epy_papers.epy_suite_connect._installers.make_icon",
         raising=False,
     )
     with pytest.raises(SystemExit, match="Pillow is required"):
-        import epy_papers.epy_suite_connect._packaging.make_icon  # noqa: F401
+        import epy_papers.epy_suite_connect._installers.make_icon  # noqa: F401
 
 
 def test_the_main_trailer_generates_icons_under_the_fake_root(

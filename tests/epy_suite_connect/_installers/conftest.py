@@ -8,7 +8,7 @@ import pytest
 
 #: Where a packaging tool sits under the repository root. ``parents[4]`` of a
 #: file here lands on the temporary root rather than on the real repository.
-_DEPTH = ("src", "epy_papers", "epy_suite_connect", "_packaging")
+_DEPTH = ("src", "epy_papers", "epy_suite_connect", "_installers")
 
 
 @pytest.fixture

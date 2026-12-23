@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from epy_papers.epy_suite_connect._packaging import build_deb as bd
+from epy_papers.epy_suite_connect._installers import build_deb as bd
 
 
 def test_read_pyproject_version_matches_the_real_project_version():
@@ -145,7 +145,7 @@ def test_tar_add_dir_creates_a_directory_entry():
         assert member.isdir()
 
 
-def test_tar_add_tree_recurses_and_skips_pycache_and_packaging(
+def test_tar_add_tree_recurses_and_skips_pycache_and_installers(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
     src = tmp_path / "srcpkg"
@@ -153,8 +153,8 @@ def test_tar_add_tree_recurses_and_skips_pycache_and_packaging(
     (src / "sub" / "mod.py").write_text("x = 1\n", encoding="utf-8")
     (src / "__pycache__").mkdir()
     (src / "__pycache__" / "mod.cpython-310.pyc").write_bytes(b"\x00")
-    # Simulate this very _packaging directory, which must never ship.
-    packaging_like = src / "epy_suite_connect" / "_packaging"
+    # Simulate this very _installers directory, which must never ship.
+    packaging_like = src / "epy_suite_connect" / "_installers"
     packaging_like.mkdir(parents=True)
     (packaging_like / "build_tool.py").write_text("y = 2\n", encoding="utf-8")
 
@@ -168,7 +168,7 @@ def test_tar_add_tree_recurses_and_skips_pycache_and_packaging(
 
     assert "./dst/sub/mod.py" in names
     assert not any("__pycache__" in n for n in names)
-    assert not any("_packaging" in n for n in names)
+    assert not any("_installers" in n for n in names)
 
 
 def test_build_control_tar_contains_the_maintainer_scripts():

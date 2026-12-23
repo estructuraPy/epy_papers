@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
 from epy_papers._core import _i18n
 from epy_papers._design._ui import app as app_module
-from epy_papers.epy_suite_connect._packaging import capture_screenshots as cs
+from epy_papers.epy_suite_connect._installers import capture_screenshots as cs
 
 
 class _ScratchSettings:
