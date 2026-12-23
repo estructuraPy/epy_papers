@@ -1,5 +1,5 @@
 {
-  "manifest_id": "templates",
+  "template_id": "templates",
   "version": "1.0.0",
   "description": "Manuscript templates, reference Word documents and manual texts.",
   "audit_status": "n_a",
