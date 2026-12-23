@@ -48,7 +48,7 @@ from string import Template
 from urllib.parse import unquote
 
 from epy_export.epy_suite_connect import (
-    citation_style_names,
+    citation_style,
     latex_support_preamble,
     markdown_to_docx,
     markdown_to_html,
@@ -180,9 +180,11 @@ class Renderer:
     def _csl(self) -> str | Path | None:
         """Return the citation style the profile names, for the engine.
 
-        A declared style id is passed as is; any other style is read from
-        ePy Docs, the owner of the styles, and passed as a path so the
-        engine picks the nearest declared style.
+        The family's one reading (``citation_style`` of epy_export) turns a
+        short name, a style id or a ``.csl`` file into what the engine
+        takes; a style it does not know is read from ePy Docs, the owner
+        of the styles, and passed as a path so the engine picks the
+        nearest declared style.
 
         Raises:
             AssetError: ePy Docs publishes no style of that name.
@@ -190,8 +192,9 @@ class Renderer:
         name = str(self.profile.get("csl", "") or "")
         if not name:
             return None
-        if name in citation_style_names():
-            return name
+        style = citation_style(name, self.ms.base_dir)
+        if style is not None:
+            return style
         return docs_asset(f"csl_{name.replace('-', '_')}")
 
     def _citation_options(self, output_dir: Path | None = None) -> dict:

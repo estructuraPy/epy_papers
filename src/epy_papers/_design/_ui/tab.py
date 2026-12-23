@@ -9,7 +9,7 @@ from functools import lru_cache
 from importlib import resources
 from pathlib import Path
 
-import epy_export
+from epy_export import epy_suite_connect as export_door
 from epy_export.epy_suite_connect import (
     DiagramInsertDialog,
     EditorTabMixin,
@@ -853,7 +853,7 @@ class PaperTab(EditorTabMixin, QWidget):
             return False
         # Atomic: a save that dies mid-write must not truncate the only
         # copy, and the autosave timer makes that write far more frequent.
-        epy_export.write_text_atomic(
+        export_door.write_text_atomic(
             self._path, self.editor.toPlainText()
         )
         self._set_dirty(False)

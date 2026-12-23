@@ -10,14 +10,15 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, cast
 
-from epy_export import ORGANIZATION, apply_chrome
 from epy_export.epy_suite_connect import (
+    ORGANIZATION,
     AppHeader,
     DiagramError,
     EditorWindowMixin,
     FileAssociation,
     ThemeController,
     WorkflowGuide,
+    apply_chrome,
     file_association,
     identity_ids,
     install_header,
@@ -1285,7 +1286,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
 
     def _open_updates(self) -> None:
         """Open the release page for this application."""
-        from epy_export import open_releases  # noqa: PLC0415
+        from epy_export.epy_suite_connect import open_releases  # noqa: PLC0415
 
         open_releases("epy_papers", self)
 
@@ -1710,7 +1711,7 @@ def main(argv: list[str] | None = None) -> int:
             "The epy_papers GUI needs a QApplication; a bare "
             "QCoreApplication cannot own a QMainWindow."
         )
-    from epy_export import apply_theme  # noqa: PLC0415
+    from epy_export.epy_suite_connect import apply_theme  # noqa: PLC0415
 
     apply_theme(app)
     logo_pix = _load_branding_pixmap("epy_papers.png")

@@ -33,8 +33,7 @@ from typing import TYPE_CHECKING
 # anything that touches Qt: the ordering is the whole point, and a
 # side effect fired from an unrelated import is how it stops being
 # reviewable.
-from epy_export import pin_system_icu
-from epy_export.epy_suite_connect import MarkdownEngineError
+from epy_export.epy_suite_connect import MarkdownEngineError, pin_system_icu
 
 pin_system_icu()
 

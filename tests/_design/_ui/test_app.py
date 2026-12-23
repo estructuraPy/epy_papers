@@ -1560,7 +1560,7 @@ def test_open_updates_opens_the_release_page(
     """Check for updates delegates to epy_export's release opener."""
     calls = []
     monkeypatch.setattr(
-        "epy_export.open_releases",
+        "epy_export.epy_suite_connect.open_releases",
         lambda app_id, parent: calls.append((app_id, parent)),
     )
     window._open_updates()

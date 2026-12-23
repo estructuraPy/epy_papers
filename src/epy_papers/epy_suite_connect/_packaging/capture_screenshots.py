@@ -35,23 +35,24 @@ os.environ.setdefault(
 REPO_ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from epy_export import pin_system_icu  # noqa: E402
+from epy_export.epy_suite_connect import pin_system_icu  # noqa: E402
 
 pin_system_icu()
 
+from epy_export.epy_suite_connect import grab_widget as grab  # noqa: E402
+from epy_export.epy_suite_connect import pump  # noqa: E402,F401
 from PySide6.QtCore import Qt, QTimer  # noqa: E402
 from PySide6.QtWidgets import QApplication, QDialog  # noqa: E402
 
-from epy_export.epy_suite_connect import grab_widget as grab  # noqa: E402
-from epy_export.epy_suite_connect import pump  # noqa: E402,F401
-
 from epy_papers._core import _i18n as i18n  # noqa: E402
 from epy_papers._core import _themes as themes  # noqa: E402
-from epy_papers._design._ui.design_block_dialog import DesignBlockDialog  # noqa: E402
+from epy_papers._design._ui.app import PaperWindow  # noqa: E402
 from epy_papers._design._ui.appearance_dialog import (
     AppearanceDialog,  # noqa: E402
 )
-from epy_papers._design._ui.app import PaperWindow  # noqa: E402
+from epy_papers._design._ui.design_block_dialog import (
+    DesignBlockDialog,  # noqa: E402
+)
 
 OUT = (
     REPO_ROOT / "src" / "epy_papers" / "_config" / "_media"
