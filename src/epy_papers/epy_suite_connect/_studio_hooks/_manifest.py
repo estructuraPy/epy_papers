@@ -95,7 +95,7 @@ MANIFEST = StudioManifest(
     register="default",
     document_types=("md", "markdown",),
     icon="_config/_media/epy_papers.ico",
-    entry_point="epy_papers._design._ui.app",
+    entry_point="epy_papers._design._widgets.app",
 )
 """ePy Papers's identity as ePy Studio's selector sees it."""
 

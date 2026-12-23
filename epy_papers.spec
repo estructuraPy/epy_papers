@@ -42,7 +42,7 @@ hiddenimports = (
     "epy_papers._config._catalogs",
     "epy_papers._config._media",
     "epy_papers._config._templates",
-    "epy_papers._config._vendor",
+    "epy_papers._config._vendors",
     "PIL",
     "PIL.Image",
     "yaml",

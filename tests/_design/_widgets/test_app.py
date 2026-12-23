@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 
 import epy_papers
 from epy_papers._core._latex import LatexMissingError
-from epy_papers._design._ui import app as app_module
+from epy_papers._design._widgets import app as app_module
 
 SOURCE = "---\ntitle: A paper\n---\n\nBody.\n"
 
@@ -152,8 +152,8 @@ def test_a_saved_non_english_language_is_restored_on_launch(
     )
     from epy_papers._core import _i18n
 
-    monkeypatch.setattr(_i18n, "_lang", "en")
-    monkeypatch.setattr(_i18n, "_observers", [])
+    monkeypatch.setattr(_i18n.TRANSLATOR, "language", "en")
+    monkeypatch.setattr(_i18n.TRANSLATOR, "observers", [])
     store["language"] = "es"
     win = app_module.PaperWindow()
     try:
@@ -467,7 +467,7 @@ def test_apply_theme_without_persist_does_not_touch_settings(
 def test_open_appearance_gallery_rejected_changes_nothing(
     window, store: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ):
-    from epy_papers._design._ui.appearance_dialog import AppearanceDialog
+    from epy_papers._design._widgets.appearance_dialog import AppearanceDialog
 
     before = (store.get("theme"), store.get("page_format"))
     monkeypatch.setattr(
@@ -480,7 +480,7 @@ def test_open_appearance_gallery_rejected_changes_nothing(
 def test_open_appearance_gallery_accepted_applies_identity_and_format(
     window, store: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ):
-    from epy_papers._design._ui.appearance_dialog import AppearanceDialog
+    from epy_papers._design._widgets.appearance_dialog import AppearanceDialog
 
     monkeypatch.setattr(
         AppearanceDialog, "exec", lambda self: QDialog.DialogCode.Accepted
@@ -502,7 +502,7 @@ def test_open_appearance_gallery_accepted_applies_identity_and_format(
 def test_appearance_gallery_opens_on_the_current_choices(
     window, monkeypatch: pytest.MonkeyPatch
 ):
-    from epy_papers._design._ui.appearance_dialog import AppearanceDialog
+    from epy_papers._design._widgets.appearance_dialog import AppearanceDialog
 
     seen: dict[str, Any] = {}
 
@@ -537,7 +537,7 @@ def test_a_page_format_refreshes_only_the_preview_tabs(
 def test_appearance_gallery_names_the_journal_when_one_is_selected(
     window, monkeypatch: pytest.MonkeyPatch
 ):
-    from epy_papers._design._ui.appearance_dialog import AppearanceDialog
+    from epy_papers._design._widgets.appearance_dialog import AppearanceDialog
 
     seen: dict[str, str] = {}
 
@@ -561,7 +561,7 @@ def test_appearance_gallery_names_the_journal_when_one_is_selected(
 def test_a_custom_theme_opens_the_gallery_on_the_first_identity(
     window, monkeypatch: pytest.MonkeyPatch
 ):
-    from epy_papers._design._ui.appearance_dialog import AppearanceDialog
+    from epy_papers._design._widgets.appearance_dialog import AppearanceDialog
 
     seen: dict[str, str] = {}
 
@@ -598,7 +598,9 @@ def test_a_stale_saved_page_format_starts_on_the_default(
 def test_open_design_block_picker_rejected_inserts_nothing(
     window, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    from epy_papers._design._ui.design_block_dialog import DesignBlockDialog
+    from epy_papers._design._widgets.design_block_dialog import (
+        DesignBlockDialog,
+    )
 
     tab = window._create_tab()
     tab.load_file(_write(tmp_path / "p.md"))
@@ -614,7 +616,9 @@ def test_open_design_block_picker_rejected_inserts_nothing(
 def test_open_design_block_picker_accepted_inserts_the_chosen_block(
     window, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    from epy_papers._design._ui.design_block_dialog import DesignBlockDialog
+    from epy_papers._design._widgets.design_block_dialog import (
+        DesignBlockDialog,
+    )
 
     tab = window._create_tab()
     tab.load_file(_write(tmp_path / "p.md"))
@@ -634,8 +638,10 @@ def test_retranslate_ui_relabels_captured_actions_and_menus(
 ):
     from epy_papers._core import _i18n
 
-    monkeypatch.setattr(_i18n, "_lang", "en")
-    monkeypatch.setattr(_i18n, "_observers", [window._retranslate_ui])
+    monkeypatch.setattr(_i18n.TRANSLATOR, "language", "en")
+    monkeypatch.setattr(
+        _i18n.TRANSLATOR, "observers", [window._retranslate_ui]
+    )
     try:
         _i18n.set_language("es")
         assert window.act_save.text() == "Guardar"
@@ -652,8 +658,8 @@ def test_set_language_persists_and_switches_live(
 ):
     from epy_papers._core import _i18n
 
-    monkeypatch.setattr(_i18n, "_lang", "en")
-    monkeypatch.setattr(_i18n, "_observers", [])
+    monkeypatch.setattr(_i18n.TRANSLATOR, "language", "en")
+    monkeypatch.setattr(_i18n.TRANSLATOR, "observers", [])
     window._set_language("es")
     assert store["language"] == "es"
     assert _i18n.current_language() == "es"
@@ -916,7 +922,7 @@ def test_offer_install_latex_accepted_but_install_fails(
 def test_show_about_opens_and_closes_the_about_dialog(
     window, monkeypatch: pytest.MonkeyPatch
 ):
-    from epy_papers._design._ui.about_dialog import AboutDialog
+    from epy_papers._design._widgets.about_dialog import AboutDialog
 
     opened: list[str] = []
     monkeypatch.setattr(
@@ -990,7 +996,7 @@ def test_export_via_docs_stops_if_save_fails(
         lambda *_a, **_k: QMessageBox.StandardButton.Save,
     )
     monkeypatch.setattr(window, "_save_current", lambda: False)
-    from epy_papers._design._ui import docs_export_dialog as ded
+    from epy_papers._design._widgets import docs_export_dialog as ded
 
     opened: list[str] = []
     monkeypatch.setattr(
@@ -1020,7 +1026,7 @@ def test_export_via_docs_defensive_guard_when_save_leaves_no_path(
     )
     # _save_current lies here on purpose: path stays None either way.
     monkeypatch.setattr(window, "_save_current", lambda: True)
-    from epy_papers._design._ui import docs_export_dialog as ded
+    from epy_papers._design._widgets import docs_export_dialog as ded
 
     opened: list[str] = []
     monkeypatch.setattr(
@@ -1033,7 +1039,7 @@ def test_export_via_docs_defensive_guard_when_save_leaves_no_path(
 def test_export_via_docs_rejected_dialog_starts_no_worker(
     window, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    from epy_papers._design._ui import docs_export_dialog as ded
+    from epy_papers._design._widgets import docs_export_dialog as ded
 
     tab = window._create_tab()
     tab.load_file(_write(tmp_path / "p.md"))
@@ -1593,8 +1599,8 @@ def test_set_language_updates_an_installed_header(
 
     header = _Header()
     window.header = header
-    monkeypatch.setattr(_i18n, "_lang", "en")
-    monkeypatch.setattr(_i18n, "_observers", [])
+    monkeypatch.setattr(_i18n.TRANSLATOR, "language", "en")
+    monkeypatch.setattr(_i18n.TRANSLATOR, "observers", [])
     window._set_language("es")
     assert header.calls[0] == ("language", "es")
     kind, title, subtitle = header.calls[1]
@@ -1626,7 +1632,9 @@ def test_build_assistant_does_nothing_when_unavailable(
     window, monkeypatch: pytest.MonkeyPatch
 ):
     """No epy_draft panel means no dock and no panel construction."""
-    from epy_papers.epy_suite_connect._studio import assistant as assistant_mod
+    from epy_papers.epy_suite_connect._studio_hooks import (
+        assistant as assistant_mod,
+    )
 
     monkeypatch.setattr(assistant_mod, "available", lambda: False)
     monkeypatch.setattr(
@@ -1641,7 +1649,9 @@ def test_build_assistant_lets_a_panel_construction_error_surface(
     window, monkeypatch: pytest.MonkeyPatch
 ):
     """A broken panel constructor is reported, never silently skipped."""
-    from epy_papers.epy_suite_connect._studio import assistant as assistant_mod
+    from epy_papers.epy_suite_connect._studio_hooks import (
+        assistant as assistant_mod,
+    )
 
     def _broken_panel(**kwargs):
         raise RuntimeError("assistant exploded")
@@ -1692,7 +1702,7 @@ def test_assistant_context_reports_the_active_document(
 def test_assistant_context_carries_the_declared_guide(window, monkeypatch):
     """The assistant gets the guide's own steps, stages and current step."""
     from epy_papers._core import _i18n
-    from epy_papers._design._ui import app as _app
+    from epy_papers._design._widgets import app as _app
 
     monkeypatch.setattr(_i18n, "tr", lambda text: text)
     context = window._assistant_context()
@@ -1715,7 +1725,7 @@ def test_assistant_context_follows_the_current_step(window, monkeypatch):
 def test_every_guide_step_is_translated_to_spanish():
     """Each declared step and stage has its Spanish catalogue entry."""
     from epy_papers._core import _i18n
-    from epy_papers._design._ui import app as _app
+    from epy_papers._design._widgets import app as _app
 
     for title, hint in _app._GUIDE_STEPS:  # noqa: SLF001
         assert title in _i18n._ES and hint in _i18n._ES  # noqa: SLF001
@@ -1923,7 +1933,8 @@ def test_the_theme_menu_follows_the_language(
 ):
     from epy_papers._core import _i18n
 
-    monkeypatch.setattr(_i18n, "_lang", "en")  # restored on teardown
+    # restored on teardown
+    monkeypatch.setattr(_i18n.TRANSLATOR, "language", "en")
     english = window.theme_menu.title()
     window._set_language("es")
     assert window.theme_controller.language == "es"
@@ -2766,7 +2777,7 @@ def window_3(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
 
     _ = QApplication.instance() or QApplication([])
 
-    from epy_papers._design._ui import app as app_module
+    from epy_papers._design._widgets import app as app_module
 
     monkeypatch.setattr(
         app_module, "QSettings",
@@ -2975,7 +2986,7 @@ def test_an_unsaved_manuscript_is_asked_about_before_anything_opens(
 
     monkeypatch.setattr(app_module.QMessageBox, "question", _decline)
     opened: list[str] = []
-    from epy_papers._design._ui import docs_export_dialog as ded
+    from epy_papers._design._widgets import docs_export_dialog as ded
 
     monkeypatch.setattr(
         ded.DocsExportDialog, "exec",
@@ -2991,7 +3002,7 @@ def test_the_render_runs_off_the_interface_thread(
 ) -> None:
     # A render may take minutes and may start a child interpreter.
     # Doing it on the GUI thread freezes the window_4 for the whole of it.
-    from epy_papers._design._ui import docs_export_dialog as ded
+    from epy_papers._design._widgets import docs_export_dialog as ded
 
     source = tmp_path / "articulo.md"
     source.write_text(SOURCE, encoding="utf-8")
@@ -3071,7 +3082,9 @@ def test_apply_theme_applies_and_persists_a_registered_theme(window):
 def test_open_design_block_picker_accepted_with_no_kind_inserts_nothing(
     window, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    from epy_papers._design._ui.design_block_dialog import DesignBlockDialog
+    from epy_papers._design._widgets.design_block_dialog import (
+        DesignBlockDialog,
+    )
 
     tab = window._create_tab()
     tab.load_file(_write(tmp_path / "p.md"))
@@ -3225,7 +3238,7 @@ def test_a_collected_tab_removes_its_preview_directory(
     """A tab dropped without an explicit cleanup still removes its dir."""
     import gc  # noqa: PLC0415
 
-    from epy_papers._design._ui.tab import PaperTab  # noqa: PLC0415
+    from epy_papers._design._widgets.tab import PaperTab  # noqa: PLC0415
 
     tab = PaperTab()
     tab._render_now()
@@ -3280,8 +3293,10 @@ def test_insert_diagram_in_spanish_is_labelled_in_spanish(
 ):
     from epy_papers._core import _i18n
 
-    monkeypatch.setattr(_i18n, "_lang", "en")
-    monkeypatch.setattr(_i18n, "_observers", [window._retranslate_ui])
+    monkeypatch.setattr(_i18n.TRANSLATOR, "language", "en")
+    monkeypatch.setattr(
+        _i18n.TRANSLATOR, "observers", [window._retranslate_ui]
+    )
     _i18n.set_language("es")
     assert window.act_insert_diagram.text() == "Insertar diagrama…"
 

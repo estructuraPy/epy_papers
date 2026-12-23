@@ -27,7 +27,7 @@ from epy_export.epy_suite_connect import kepy_restore as restore
 from epy_export.epy_suite_connect import kepy_version_diff as version_diff
 from epy_export.epy_suite_connect import kepy_versions as versions
 
-from ._studio import (
+from ._studio_hooks import (
     StudioManifest,
     launch_hint,
     manifest,
@@ -37,11 +37,14 @@ from ._studio import (
 
 SHIPPED_FIXES: tuple[dict[str, str], ...] = (
     {
-        "module": "epy_papers._design._ui.app",
+        "module": "epy_papers._design._widgets.app",
         "literal": "AUTOSAVE_INTERVAL_MS",
     },
-    {"module": "epy_papers._design._ui.app", "literal": "_run_off_thread"},
-    {"module": "epy_papers._design._ui.tab", "literal": ")-(\\d+)[^}"},
+    {
+        "module": "epy_papers._design._widgets.app",
+        "literal": "_run_off_thread",
+    },
+    {"module": "epy_papers._design._widgets.tab", "literal": ")-(\\d+)[^}"},
 )
 """Build probes for the frozen application: each module ships with its literal.
 

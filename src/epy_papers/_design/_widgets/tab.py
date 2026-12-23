@@ -381,7 +381,7 @@ def _mathjax_block() -> str:
     )
     try:
         js = (
-            resources.files("epy_papers._config._vendor")
+            resources.files("epy_papers._config._vendors")
             .joinpath("tex-svg-full.js")
             .read_text(encoding="utf-8")
         )

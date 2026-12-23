@@ -197,7 +197,7 @@ numbers, 12 pt serif, Letter/A4) parameterised per profile
 - **LaTeX / PDF** — the `epy_export` LaTeX body +
   `src/epy_papers/_config/_templates/manuscript.latex` plus the
   journal's **official class** when bundled
-  (`src/epy_papers/_config/_vendor/`): `elsarticle` (Elsevier),
+  (`src/epy_papers/_config/_vendors/`): `elsarticle` (Elsevier),
   `IEEEtran` (IEEE), `ascelike` (ASCE), with their `.bst` styles.
   A journal whose class is not bundled (e.g. `svjour3`, `revtex4-2`,
   `interact`, `achemso`, `mdpi`, `jmlr2e`) falls back to the generic

@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from epy_export.epy_suite_connect import format_ids, identity_ids
 
-from epy_papers._design._ui.appearance_dialog import AppearanceDialog
+from epy_papers._design._widgets.appearance_dialog import AppearanceDialog
 
 
 @pytest.fixture(scope="module")

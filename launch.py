@@ -3,6 +3,6 @@
 The installed application uses the gui-script instead.
 """
 
-from epy_papers._design._ui.app import main
+from epy_papers._design._widgets.app import main
 
 raise SystemExit(main())

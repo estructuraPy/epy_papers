@@ -5,7 +5,7 @@ from epy_export import epy_suite_connect as door
 from PySide6.QtWidgets import QApplication
 
 from epy_papers._core import _i18n
-from epy_papers._design._ui.design_block_dialog import DesignBlockDialog
+from epy_papers._design._widgets.design_block_dialog import DesignBlockDialog
 
 
 @pytest.fixture(scope="module")

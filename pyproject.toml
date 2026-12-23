@@ -22,7 +22,7 @@ dependencies = [
 dev = ["pytest>=8.0", "ruff>=0.5", "python-docx>=1.1"]
 
 [project.gui-scripts]
-epy_papers = "epy_papers._design._ui.app:main"
+epy_papers = "epy_papers._design._widgets.app:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/epy_papers"]

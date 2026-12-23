@@ -46,11 +46,11 @@ from PySide6.QtWidgets import QApplication, QDialog  # noqa: E402
 
 from epy_papers._core import _i18n as i18n  # noqa: E402
 from epy_papers._core import _themes as themes  # noqa: E402
-from epy_papers._design._ui.app import PaperWindow  # noqa: E402
-from epy_papers._design._ui.appearance_dialog import (
+from epy_papers._design._widgets.app import PaperWindow  # noqa: E402
+from epy_papers._design._widgets.appearance_dialog import (
     AppearanceDialog,  # noqa: E402
 )
-from epy_papers._design._ui.design_block_dialog import (
+from epy_papers._design._widgets.design_block_dialog import (
     DesignBlockDialog,  # noqa: E402
 )
 

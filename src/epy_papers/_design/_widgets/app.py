@@ -64,7 +64,7 @@ from epy_papers._core import _i18n as i18n
 from epy_papers._core import _themes as _themes
 from epy_papers._core._theme_store import PapersThemeStore
 from epy_papers._core._themes_base import Theme
-from epy_papers._design._ui.about_dialog import _load_branding_pixmap
+from epy_papers._design._widgets.about_dialog import _load_branding_pixmap
 from epy_papers.epy_suite_connect._adapters.docs_bridge import (
     DEFAULT_PAGE_FORMAT,
     applicable_page_formats,
@@ -107,7 +107,7 @@ FILE_FILTER = "Markdown / Quarto paper (*.md *.markdown *.qmd);;All files (*)"
 
 # Autosave cadence: one repeating timer on the window, not per tab, so
 # an idle app costs one wake-up. Kept next to the family's other
-# cadences (RENDER_DEBOUNCE_MS in _ui/tab.py).
+# cadences (RENDER_DEBOUNCE_MS in _widgets/tab.py).
 AUTOSAVE_INTERVAL_MS = 30_000
 
 
@@ -175,7 +175,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         self._autosave_timer.timeout.connect(self._autosave_current)
 
         # Lazy import to avoid Qt initialisation order issues.
-        from epy_papers._design._ui.tab import PaperTab  # noqa: PLC0415
+        from epy_papers._design._widgets.tab import PaperTab  # noqa: PLC0415
 
         self._tab_class = PaperTab
 
@@ -638,7 +638,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
     def _apply_journal_to_tabs(self) -> None:
         """Push the selected journal's format to every open tab's preview."""
         profile = self._current_profile()
-        from epy_papers._design._ui.tab import PaperTab  # noqa: PLC0415
+        from epy_papers._design._widgets.tab import PaperTab  # noqa: PLC0415
 
         for i in range(self.tabs.count()):
             widget = self.tabs.widget(i)
@@ -898,7 +898,9 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         apply_chrome(qapp)
         if persist:
             self._settings.setValue("theme", theme.id)
-        from epy_papers._design._ui.tab import _design_css  # noqa: PLC0415
+        from epy_papers._design._widgets.tab import (
+            _design_css,  # noqa: PLC0415
+        )
 
         _design_css.cache_clear()
         for index in range(self.tabs.count()):
@@ -932,7 +934,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
 
     def _open_appearance_gallery(self) -> None:
         """Choose the identity and the page format from thumbnails."""
-        from epy_papers._design._ui.appearance_dialog import (  # noqa: PLC0415
+        from epy_papers._design._widgets.appearance_dialog import (  # noqa: PLC0415
             AppearanceDialog,
         )
 
@@ -961,7 +963,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
 
     def _open_design_block_picker(self) -> None:
         """Open the design-block picker; insert the chosen block on accept."""
-        from epy_papers._design._ui.design_block_dialog import (  # noqa: PLC0415
+        from epy_papers._design._widgets.design_block_dialog import (  # noqa: PLC0415
             DesignBlockDialog,
         )
 
@@ -1105,7 +1107,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         target = Path(filename)
         if not target.suffix:
             target = target.with_suffix(".html")
-        from epy_papers._design._ui.tab import (
+        from epy_papers._design._widgets.tab import (
             _build_preview_html,  # noqa: PLC0415
         )
 
@@ -1292,7 +1294,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
 
     def _show_about(self) -> None:
         """Open the About epy_papers dialog modally."""
-        from epy_papers._design._ui.about_dialog import (
+        from epy_papers._design._widgets.about_dialog import (
             AboutDialog,  # noqa: PLC0415
         )
 
@@ -1342,7 +1344,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
 
     def _export_via_docs(self) -> None:
         """Open the ePy Docs export dialog and render off the thread."""
-        from epy_papers._design._ui.docs_export_dialog import (  # noqa: PLC0415
+        from epy_papers._design._widgets.docs_export_dialog import (  # noqa: PLC0415
             DocsExportDialog,
             _RenderWorker,
         )
@@ -1416,7 +1418,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
 
     def _build_assistant(self) -> None:
         """Add the shared assistant beside the step guide."""
-        from epy_papers.epy_suite_connect._studio.assistant import (
+        from epy_papers.epy_suite_connect._studio_hooks.assistant import (
             available,
             create_panel,
         )
@@ -1465,7 +1467,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
 
     def _current_tab(self):
         """Return the currently visible PaperTab, if any."""
-        from epy_papers._design._ui.tab import PaperTab  # noqa: PLC0415
+        from epy_papers._design._widgets.tab import PaperTab  # noqa: PLC0415
 
         widget = self.tabs.currentWidget()
         if isinstance(widget, PaperTab):

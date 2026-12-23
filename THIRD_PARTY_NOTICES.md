@@ -25,9 +25,9 @@ the MIT license above:
 | Resource | License | Source |
 |---|---|---|
 | `_config/_citations/*.csl` — Citation Style Language styles | CC BY-SA 3.0 | <https://github.com/citation-style-language/styles> |
-| `_config/_vendor/elsarticle.cls`, `elsarticle-*.bst` (Elsevier) | LaTeX Project Public License (LPPL) | <https://ctan.org/pkg/elsarticle> |
-| `_config/_vendor/IEEEtran.cls` (IEEE) | LaTeX Project Public License (LPPL) | <https://ctan.org/pkg/ieeetran> |
-| `_config/_vendor/ascelike.cls`, `ascelike.bst` (ASCE community class) | see the package's own terms on CTAN | <https://ctan.org/pkg/ascelike> |
+| `_config/_vendors/elsarticle.cls`, `elsarticle-*.bst` (Elsevier) | LaTeX Project Public License (LPPL) | <https://ctan.org/pkg/elsarticle> |
+| `_config/_vendors/IEEEtran.cls` (IEEE) | LaTeX Project Public License (LPPL) | <https://ctan.org/pkg/ieeetran> |
+| `_config/_vendors/ascelike.cls`, `ascelike.bst` (ASCE community class) | see the package's own terms on CTAN | <https://ctan.org/pkg/ascelike> |
 
 ## Proprietary assets (NOT covered by the MIT license)
 

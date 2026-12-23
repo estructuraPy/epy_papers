@@ -52,7 +52,7 @@ too. Full spec in `REQUIREMENTS.md` (§6b) and worked examples in `tests/`
 - `_config/_citations/` — the bundled citation styles shared with epy_reports
   and epy_slides (IEEE, APA, Vancouver, Chicago, Harvard, MLA, ACS, AMA,
   Nature, Science, ASCE, Elsevier, Springer, …).
-- `_config/_vendor/` — the official LaTeX classes: `elsarticle`
+- `_config/_vendors/` — the official LaTeX classes: `elsarticle`
   (Elsevier), `IEEEtran` (IEEE), `ascelike` (ASCE), with their `.bst` styles.
   Journals with no bundled class fall back to a generic `article` template.
 - `_config/_templates/` — the universal manuscript templates

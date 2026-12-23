@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from epy_papers.epy_suite_connect._studio import _registration as reg
-from epy_papers.epy_suite_connect._studio._manifest import StudioManifest
+from epy_papers.epy_suite_connect._studio_hooks import _registration as reg
+from epy_papers.epy_suite_connect._studio_hooks._manifest import StudioManifest
 
 _DEMO = StudioManifest(
     app_id="demo",
@@ -76,7 +76,7 @@ def test_launch_hint_is_json_ready() -> None:
     """The hint carries the app id and the entry point."""
     hint = reg.launch_hint()
     assert hint["app_id"] == "epy_papers"
-    assert hint["entry_point"] == "epy_papers._design._ui.app"
+    assert hint["entry_point"] == "epy_papers._design._widgets.app"
 
 
 def test_register_openwith(monkeypatch) -> None:

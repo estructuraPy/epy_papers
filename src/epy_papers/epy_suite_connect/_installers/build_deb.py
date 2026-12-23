@@ -278,7 +278,7 @@ def _build_data_tar(png_path: Path) -> bytes:
             #!/bin/sh
             exec /usr/lib/epy-papers/venv/bin/python \
                 -c "import sys; sys.path.insert(0, '/usr/lib/epy-papers'); \
-from epy_papers._design._ui.app import main; sys.exit(main())" "$@"
+from epy_papers._design._widgets.app import main; sys.exit(main())" "$@"
         """)
         _tar_add_data(
             tf, f"./usr/bin/{PKG_NAME}", launcher.encode(), mode=0o755

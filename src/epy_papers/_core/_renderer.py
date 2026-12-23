@@ -129,11 +129,11 @@ class Renderer:
         Raises:
             FileNotFoundError: the vendor directory is not bundled.
         """
-        anchor = resources.files("epy_papers._config._vendor")
+        anchor = resources.files("epy_papers._config._vendors")
         with resources.as_file(anchor) as p:
             if not Path(p).is_dir():
                 raise FileNotFoundError(
-                    "_config/_vendor is not bundled with epy_papers; "
+                    "_config/_vendors is not bundled with epy_papers; "
                     "the install is incomplete"
                 )
             return Path(p)

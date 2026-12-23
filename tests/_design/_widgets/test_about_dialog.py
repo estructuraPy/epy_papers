@@ -11,7 +11,7 @@ def qapp():
 
 
 def test_window_title_and_modality(qapp):
-    from epy_papers._design._ui.about_dialog import AboutDialog
+    from epy_papers._design._widgets.about_dialog import AboutDialog
 
     dlg = AboutDialog()
     assert dlg.windowTitle() == "About epy_papers"
@@ -24,7 +24,7 @@ def test_version_label_shows_package_version(qapp):
     from PySide6.QtWidgets import QLabel
 
     import epy_papers
-    from epy_papers._design._ui.about_dialog import AboutDialog
+    from epy_papers._design._widgets.about_dialog import AboutDialog
 
     dlg = AboutDialog()
     labels = dlg.findChildren(QLabel)
@@ -35,7 +35,7 @@ def test_version_label_shows_package_version(qapp):
 def test_project_link_present(qapp):
     from PySide6.QtWidgets import QLabel
 
-    from epy_papers._design._ui.about_dialog import AboutDialog
+    from epy_papers._design._widgets.about_dialog import AboutDialog
 
     dlg = AboutDialog()
     labels = dlg.findChildren(QLabel)
@@ -47,7 +47,7 @@ def test_project_link_present(qapp):
 def test_close_button_rejects_dialog(qapp):
     from PySide6.QtWidgets import QDialogButtonBox
 
-    from epy_papers._design._ui.about_dialog import AboutDialog
+    from epy_papers._design._widgets.about_dialog import AboutDialog
 
     dlg = AboutDialog()
     buttons = dlg.findChild(QDialogButtonBox)
@@ -59,14 +59,14 @@ def test_close_button_rejects_dialog(qapp):
 
 
 def test_branding_pixmap_refuses_a_missing_image_naming_it(qapp):
-    from epy_papers._design._ui import about_dialog
+    from epy_papers._design._widgets import about_dialog
 
     with pytest.raises(FileNotFoundError, match="does_not_exist.png"):
         about_dialog._load_branding_pixmap("does_not_exist.png")
 
 
 def test_branding_pixmap_refuses_bytes_that_are_not_an_image(qapp):
-    from epy_papers._design._ui import about_dialog
+    from epy_papers._design._widgets import about_dialog
 
     with pytest.raises(ValueError, match="media_assets.epyson"):
         about_dialog._load_branding_pixmap("media_assets.epyson")

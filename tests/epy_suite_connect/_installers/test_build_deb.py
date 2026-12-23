@@ -205,7 +205,7 @@ def test_build_data_tar_includes_the_icon_when_present(tmp_path: Path):
         launcher_member = tf.extractfile(f"./usr/bin/{bd.PKG_NAME}")
         assert launcher_member is not None
         launcher = launcher_member.read().decode()
-        assert "epy_papers._design._ui.app import main" in launcher
+        assert "epy_papers._design._widgets.app import main" in launcher
         # the real epy_papers package tree is bundled
         assert any(
             n.startswith(f"./usr/lib/{bd.PKG_NAME}/epy_papers/")

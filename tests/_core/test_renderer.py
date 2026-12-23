@@ -267,14 +267,14 @@ def test_a_missing_html_template_is_refused_by_name(tmp_path, monkeypatch):
 
 
 def test_a_missing_vendor_directory_is_refused_by_name(tmp_path, monkeypatch):
-    """The LaTeX class search refuses when ``_config/_vendor`` is absent."""
+    """The LaTeX class search refuses when ``_config/_vendors`` is absent."""
     from epy_papers._core import _renderer as renderer_module
 
     renderer = _renderer("eng-structures")
     monkeypatch.setattr(
         renderer_module.resources, "files", lambda _pkg: tmp_path / "gone"
     )
-    with pytest.raises(FileNotFoundError, match="_config/_vendor"):
+    with pytest.raises(FileNotFoundError, match="_config/_vendors"):
         renderer._latex_dir()
 
 

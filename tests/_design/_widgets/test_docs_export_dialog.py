@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from epy_papers._design._ui import docs_export_dialog as ded
+from epy_papers._design._widgets import docs_export_dialog as ded
 
 
 @pytest.fixture(scope="module")

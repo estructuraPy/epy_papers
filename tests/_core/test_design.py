@@ -89,7 +89,7 @@ def test_design_css_refuses_a_theme_that_declares_no_background():
 
 
 def test_preview_design_css_is_injected():
-    from epy_papers._design._ui.tab import _design_css
+    from epy_papers._design._widgets.tab import _design_css
 
     css = _design_css()
     assert ".stat" in css

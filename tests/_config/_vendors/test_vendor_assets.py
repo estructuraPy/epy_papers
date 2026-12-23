@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from importlib import resources
 
-FOLDER = "epy_papers._config._vendor"
+FOLDER = "epy_papers._config._vendors"
 
 
 def _declared() -> set[str]:
@@ -13,7 +13,8 @@ def _declared() -> set[str]:
         .read_text(encoding="utf-8")
     )
     data = json.loads(text)
-    assert data["manifest_id"] == "vendor_assets"
+    assert next(iter(data)) == "vendor_id"
+    assert data["vendor_id"] == "vendor_assets"
     names: set[str] = set()
     for value in data.values():
         if isinstance(value, list):

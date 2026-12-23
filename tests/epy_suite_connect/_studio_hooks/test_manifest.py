@@ -3,7 +3,10 @@ from __future__ import annotations
 import pytest
 
 from epy_papers.epy_suite_connect import StudioManifest
-from epy_papers.epy_suite_connect._studio._manifest import MANIFEST, manifest
+from epy_papers.epy_suite_connect._studio_hooks._manifest import (
+    MANIFEST,
+    manifest,
+)
 
 
 def test_the_shipped_manifest() -> None:
@@ -13,7 +16,7 @@ def test_the_shipped_manifest() -> None:
     assert entry.app_id == "epy_papers"
     assert entry.display == "ePy Papers"
     assert entry.register == "default"
-    assert entry.entry_point == "epy_papers._design._ui.app"
+    assert entry.entry_point == "epy_papers._design._widgets.app"
     assert entry.claims_default is True
 
 

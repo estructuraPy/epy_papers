@@ -54,15 +54,15 @@ def qapp():
 
 @pytest.fixture(autouse=True)
 def _isolated_i18n_state(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Run every test in this file on a private ``_lang``/``_observers``.
+    """Run every test in this file on a private language and observer list.
 
     Without this, calling ``set_language`` here would also fire every
     ``_retranslate_ui`` callback any earlier test's ``PaperWindow`` left
     registered, and a later test module would inherit whatever language
     this file leaves active.
     """
-    monkeypatch.setattr(_i18n, "_lang", "en")
-    monkeypatch.setattr(_i18n, "_observers", [])
+    monkeypatch.setattr(_i18n.TRANSLATOR, "language", "en")
+    monkeypatch.setattr(_i18n.TRANSLATOR, "observers", [])
 
 
 def test_tr_is_the_identity_in_english():
@@ -107,7 +107,7 @@ def test_set_language_rejects_an_unknown_code():
 def test_set_language_is_a_noop_when_already_active():
     """Setting the current language again must not re-fire observers.
 
-    The guard is ``lang == _lang``, not just membership: a callback fired
+    The guard is ``language == current``, not just membership: a callback fired
     twice on select would double-apply anything non-idempotent.
     """
     calls: list[str] = []
@@ -266,7 +266,7 @@ def _is_prose(text: str) -> bool:
 
 
 def _ui_files() -> list[Path]:
-    return sorted((PACKAGE / "_design" / "_ui").glob("*.py"))
+    return sorted((PACKAGE / "_design" / "_widgets").glob("*.py"))
 
 
 def _i18n_source() -> str:

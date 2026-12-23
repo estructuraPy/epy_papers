@@ -9,8 +9,8 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 import epy_papers as ep
-from epy_papers._design._ui import tab as tab_mod
-from epy_papers._design._ui import tab as tab_module
+from epy_papers._design._widgets import tab as tab_mod
+from epy_papers._design._widgets import tab as tab_module
 
 _app: QApplication | None = None
 
@@ -558,7 +558,7 @@ def test_render_load_clears_history_flagged(qapp_2):
 
 
 def test_mathjax_block_bundled():
-    from epy_papers._design._ui.tab import _mathjax_block
+    from epy_papers._design._widgets.tab import _mathjax_block
 
     block = _mathjax_block()
     assert "window.MathJax" in block
@@ -583,7 +583,7 @@ def test_to_html_fragment_renders_body():
 
 
 def test_faithful_preview_wraps_in_page_with_mathjax():
-    from epy_papers._design._ui.tab import _build_preview_faithful
+    from epy_papers._design._widgets.tab import _build_preview_faithful
 
     src = (
         "---\ntitle: T\nabstract: A.\n---\n\n"
@@ -599,7 +599,7 @@ def test_faithful_preview_wraps_in_page_with_mathjax():
 
 
 def test_faithful_preview_no_line_numbers_when_off():
-    from epy_papers._design._ui.tab import _build_preview_faithful
+    from epy_papers._design._widgets.tab import _build_preview_faithful
 
     src = "---\ntitle: T\nabstract: A.\n---\n\nBody.\n"
     html = _build_preview_faithful(src, {"name": "J", "line_numbers": "off"})
@@ -610,7 +610,7 @@ def test_faithful_preview_no_line_numbers_when_off():
 def test_fast_preview_numbers_per_visual_row():
     # The fast in-process preview must use the SAME per-visual-row
     # gutter as the faithful one, not a per-paragraph counter.
-    from epy_papers._design._ui.tab import _build_preview_html
+    from epy_papers._design._widgets.tab import _build_preview_html
 
     html = _build_preview_html(
         "Body paragraph one.\n\nBody paragraph two.\n",
@@ -622,14 +622,14 @@ def test_fast_preview_numbers_per_visual_row():
 
 
 def test_fast_preview_no_gutter_when_off():
-    from epy_papers._design._ui.tab import _build_preview_html
+    from epy_papers._design._widgets.tab import _build_preview_html
 
     html = _build_preview_html("Body.\n", {"name": "J", "line_numbers": "off"})
     assert "epy-lnum-gutter" not in html
 
 
 def test_preview_shows_dismissible_approximation_notice():
-    from epy_papers._design._ui.tab import _build_preview_html
+    from epy_papers._design._widgets.tab import _build_preview_html
 
     html = _build_preview_html(
         "Body.\n", {"name": "J", "line_numbers": "continuous"}
@@ -640,7 +640,7 @@ def test_preview_shows_dismissible_approximation_notice():
 
 
 def test_preview_no_notice_when_line_numbers_off():
-    from epy_papers._design._ui.tab import _build_preview_html
+    from epy_papers._design._widgets.tab import _build_preview_html
 
     html = _build_preview_html("Body.\n", {"name": "J", "line_numbers": "off"})
     assert 'id="epy-ln-notice"' not in html
@@ -683,7 +683,7 @@ def test_add_journal_requires_id(tmp_path, monkeypatch):
 
 
 def test_journal_css_reflects_profile():
-    from epy_papers._design._ui.tab import _journal_css
+    from epy_papers._design._widgets.tab import _journal_css
 
     css = _journal_css(
         {
@@ -704,7 +704,7 @@ def test_journal_css_reflects_profile():
 
 
 def test_journal_css_single_column_no_line_numbers():
-    from epy_papers._design._ui.tab import _journal_css
+    from epy_papers._design._widgets.tab import _journal_css
 
     css = _journal_css(
         {"columns": 1, "spacing": "single", "line_numbers": "off"}
@@ -715,7 +715,7 @@ def test_journal_css_single_column_no_line_numbers():
 
 
 def test_preview_blinding_hides_authors():
-    from epy_papers._design._ui.tab import _build_preview_html
+    from epy_papers._design._widgets.tab import _build_preview_html
 
     src = (
         "---\ntitle: T\nauthors:\n  - name: Secret Author\n"
@@ -729,7 +729,7 @@ def test_preview_blinding_hides_authors():
 
 
 def test_preview_shows_authors_when_not_blinded():
-    from epy_papers._design._ui.tab import _build_preview_html
+    from epy_papers._design._widgets.tab import _build_preview_html
 
     src = (
         "---\ntitle: T\nauthors:\n  - name: Jane Doe\n"
@@ -986,7 +986,7 @@ def test_the_diagram_dialog_speaks_the_apps_language(
 ):
     from epy_papers._core import _i18n
 
-    monkeypatch.setattr(_i18n, "_lang", language)
+    monkeypatch.setattr(_i18n.TRANSLATOR, "language", language)
     tab.set_initial_text("", path=None)
     tab.insert_diagram()
     assert diagram_dialog[0].windowTitle() == title
