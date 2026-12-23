@@ -2,8 +2,9 @@
 
 English is the source language and the lookup key; Spanish strings live in
 ``_ES``. Missing keys fall back to the English text. Widgets register a
-relabel callback via :func:`on_language_changed`, so switching the language
-re-applies every callback and the running UI updates live, with no restart.
+relabel callback via :meth:`TRANSLATOR.on_language_changed`, so
+switching the language re-applies every callback and the running UI
+updates live, with no restart.
 
 The product name ``epy_papers``, code identifiers, keyboard shortcuts and
 journal/format names stay in English.
@@ -126,7 +127,7 @@ _ES: dict[str, str] = {
     "Requires the epy-docs package": "Requiere el paquete epy-docs",
     "The manuscript must be saved before exporting via epy_docs. Save now?":
         "El manuscrito debe guardarse antes de exportar con epy_docs. "
-        "\u00bfGuardar ahora?",
+    "\u00bfGuardar ahora?",
     "Exporting via epy_docs...": "Exportando con epy_docs...",
     "Exported to {path}": "Exportado a {path}",
     "epy_docs export failed:": "Error al exportar con epy_docs:",
@@ -218,8 +219,7 @@ _ES: dict[str, str] = {
         "No se pudo cargar el manual '{filename}'."
     ),
     "'{name}' has unsaved changes. Save before closing?": (
-        "'{name}' tiene cambios sin guardar. "
-        "¿Guardar antes de cerrar?"
+        "'{name}' tiene cambios sin guardar. ¿Guardar antes de cerrar?"
     ),
     "Discard unsaved changes and reload from disk?":
         "¿Descartar los cambios sin guardar y recargar desde el disco?",
@@ -238,29 +238,18 @@ _ES: dict[str, str] = {
         "HTML no lo necesita.\n\n"
         "¿Descargar e instalar TinyTeX ahora?"
     ),
-
     "Heading 1": "Encabezado 1",
     "Heading 2": "Encabezado 2",
     "Heading 3": "Encabezado 3",
     "Heading 4": "Encabezado 4",
     "Highlight": "Resaltado",
     "Warning": "Advertencia",
-
-
-
-    "Assistant":
-        "Asistente",
+    "Assistant": "Asistente",
     "Body text with a <a href='#'>link</a> and <code>inline code</code>.":
         "Texto de cuerpo con un <a href='#'>enlace</a> y "
-        "<code>código en línea</code>.",
+    "<code>código en línea</code>.",
 }
 
 
 TRANSLATOR = Translator({"es": _ES}, LANGUAGES)
 """The language state of this application (epy_export owns the mechanism)."""
-
-tr = TRANSLATOR.tr
-set_language = TRANSLATOR.set_language
-current_language = TRANSLATOR.current_language
-on_language_changed = TRANSLATOR.on_language_changed
-translate_widget = TRANSLATOR.translate_widget

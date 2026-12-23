@@ -67,9 +67,9 @@ def test_applying_a_theme_sets_the_diagram_identity(
 
     seen: list[str] = []
     monkeypatch.setattr(_themes, "set_identity", seen.append)
-    monkeypatch.setattr(_themes, "ACTIVE_THEME_ID", _themes.DEFAULT_THEME_ID)
-    _themes.set_active(_themes.DEFAULT_THEME_ID)
-    assert seen == [_themes.DEFAULT_THEME_ID]
+    monkeypatch.setattr(_themes, "ACTIVE_THEME_ID", _diagrams.DEFAULT_IDENTITY)
+    _themes.set_active(_diagrams.DEFAULT_IDENTITY)
+    assert seen == [_diagrams.DEFAULT_IDENTITY]
 
 
 def test_expand_replaces_the_fence_by_the_owners_raw_html_fence(

@@ -15,7 +15,7 @@ def qapp():
 
 def test_the_dialog_is_the_shared_one_bound_to_this_application():
     assert issubclass(DesignBlockDialog, door.DesignBlockDialog)
-    assert DesignBlockDialog.i18n is _i18n
+    assert DesignBlockDialog.i18n is _i18n.TRANSLATOR
 
 
 def test_the_dialog_offers_this_applications_blocks(qapp):

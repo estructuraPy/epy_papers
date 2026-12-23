@@ -19,6 +19,8 @@ from epy_export.epy_suite_connect import (
     ThemeController,
     WorkflowGuide,
     apply_chrome,
+    assistant_available,
+    create_assistant_panel,
     file_association,
     identity_ids,
     install_header,
@@ -62,6 +64,7 @@ from epy_papers._core import _i18n as i18n
 # the same Fluent/WinUI appearance as epy_reports / epy_slides regardless of
 # whether the sibling apps are installed alongside it.
 from epy_papers._core import _themes as _themes
+from epy_papers._core._diagrams import DEFAULT_IDENTITY
 from epy_papers._core._theme_store import PapersThemeStore
 from epy_papers._core._themes_base import Theme
 from epy_papers._design._widgets.about_dialog import _load_branding_pixmap
@@ -97,8 +100,7 @@ _GUIDE_STEPS = (
     ("Review", "Run the validation and fix each finding it lists."),
     (
         "Export",
-        "Export the manuscript to PDF; DOCX and LaTeX are in the "
-        "File menu.",
+        "Export the manuscript to PDF; DOCX and LaTeX are in the File menu.",
     ),
 )
 _GUIDE_STAGES = ((0, "Start"), (1, "Write"), (2, "Journal"), (4, "Export"))
@@ -127,7 +129,11 @@ _MANUAL_IMAGES = {
 
 def demo_paper_path() -> Path:
     """Materialize the bundled demo paper and return its writable path."""
-    name = "demo_es.md" if i18n.current_language() == "es" else "demo.md"
+    name = (
+        "demo_es.md"
+        if i18n.TRANSLATOR.current_language() == "es"
+        else "demo.md"
+    )
     base = os.environ.get("LOCALAPPDATA")
     root = Path(base) if base else Path.home() / "AppData" / "Local"
     target = root / "ePy Suite" / "demo" / "epy_papers" / name
@@ -151,7 +157,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
 
     _app_name = APP_NAME
     _extensions = SUPPORTED_EXTENSIONS
-    _i18n = i18n
+    _i18n = i18n.TRANSLATOR
 
     def __init__(self) -> None:
         """Build the tab widget, toolbar, validation dock, welcome tab."""
@@ -191,15 +197,15 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
             _GUIDE_STEPS,
             _GUIDE_STAGES,
             self._go_to_guide_step,
-            translate=i18n.tr,
-            on_language_changed=i18n.on_language_changed,
+            translate=i18n.TRANSLATOR.tr,
+            on_language_changed=i18n.TRANSLATOR.on_language_changed,
             subtitle="Follow the manuscript from source to export.",
         )
         guide_dock = QDockWidget()
-        guide_dock.setWindowTitle(i18n.tr("Step by step"))
-        i18n.on_language_changed(
+        guide_dock.setWindowTitle(i18n.TRANSLATOR.tr("Step by step"))
+        i18n.TRANSLATOR.on_language_changed(
             lambda: guide_dock.setWindowTitle(
-                i18n.tr("Step by step")
+                i18n.TRANSLATOR.tr("Step by step")
             )
         )
         guide_dock.setObjectName("guide")
@@ -225,9 +231,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         self._current_theme = _themes.get(None)
         saved_theme = str(
             self._settings.value("theme_default", "")
-            or self._settings.value(
-                "theme", _themes.DEFAULT_THEME_ID
-            )
+            or self._settings.value("theme", DEFAULT_IDENTITY)
         )
         self._apply_theme(saved_theme, persist=False)
         saved_format = str(
@@ -243,19 +247,17 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         # Autosave: off by default, the choice persists. ``setChecked``
         # does not emit ``triggered``, so restoring it here neither
         # re-persists the value nor goes through the toggle slot.
-        autosave_on = (
-            str(self._settings.value("autosave", "false")) == "true"
-        )
+        autosave_on = str(self._settings.value("autosave", "false")) == "true"
         self.act_autosave.setChecked(autosave_on)
         if autosave_on:
             self._autosave_timer.start()
 
         # Internationalization
         self._capture_i18n()
-        i18n.on_language_changed(self._retranslate_ui)
+        i18n.TRANSLATOR.on_language_changed(self._retranslate_ui)
         saved_lang = str(self._settings.value("language", "en"))
         if saved_lang in i18n.LANGUAGES and saved_lang != "en":
-            i18n.set_language(saved_lang)
+            i18n.TRANSLATOR.set_language(saved_lang)
         self._sync_language_menu()
 
         self._open_welcome_tab()
@@ -340,9 +342,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
             lambda: self._on_active_tab("insert_highlights")
         )
 
-        self.act_ins_declarations = QAction(
-            "Insert Declarations", self
-        )
+        self.act_ins_declarations = QAction("Insert Declarations", self)
         self.act_ins_declarations.triggered.connect(
             lambda: self._on_active_tab("insert_declarations")
         )
@@ -385,17 +385,16 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         # Shared design blocks (cards, big stats, timelines, agendas) opened
         # through a visual picker, like the slide-layout picker in epy_slides.
         self.act_design_block = QAction("Design block…", self)
-        self.act_design_block.triggered.connect(
-            self._open_design_block_picker
-        )
+        self.act_design_block.triggered.connect(self._open_design_block_picker)
 
         from epy_papers._core._design import (
             DISCLOSURE_PRESETS,  # noqa: PLC0415
         )
+
         self.disclosure_actions: list[QAction] = []
         for d_kind, (d_label, _d_text) in DISCLOSURE_PRESETS.items():
             d_act = QAction(
-                i18n.tr("Disclosure: {label}").format(
+                i18n.TRANSLATOR.tr("Disclosure: {label}").format(
                     label=d_label
                 ),
                 self,
@@ -408,9 +407,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
             self.disclosure_actions.append(d_act)
 
         self.act_theme_gallery = QAction("Choose appearance…", self)
-        self.act_theme_gallery.triggered.connect(
-            self._open_appearance_gallery
-        )
+        self.act_theme_gallery.triggered.connect(self._open_appearance_gallery)
 
         self.act_new_journal = QAction("Add Journal...", self)
         self.act_new_journal.triggered.connect(self._new_journal)
@@ -439,7 +436,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         else:
             self.act_docs_export.setEnabled(False)
             self.act_docs_export.setToolTip(
-                i18n.tr("Requires the epy-docs package")
+                i18n.TRANSLATOR.tr("Requires the epy-docs package")
             )
 
         self.act_manual_en = QAction("User Manual (English)", self)
@@ -475,7 +472,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         self.theme_controller = ThemeController(
             QApplication.instance(),
             self._settings,
-            language=i18n.current_language(),
+            language=i18n.TRANSLATOR.current_language(),
             on_apply=lambda theme_id: self._apply_theme(theme_id),
             parent=self,
             store=self._theme_store,
@@ -534,7 +531,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
 
         self.view_menu = QMenu("&View", self)
         self.guide_action = self.guide_dock.toggleViewAction()
-        self.guide_action.setText(i18n.tr("Step by step"))
+        self.guide_action.setText(i18n.TRANSLATOR.tr("Step by step"))
         self.view_menu.addAction(self.guide_action)
         self.view_menu.addMenu(self.theme_menu)
         self.theme_menu.addAction(self.act_theme_gallery)
@@ -552,7 +549,9 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         self.help_menu.addAction(self.act_manual_en)
         self.help_menu.addAction(self.act_manual_es)
         self.file_menu.addAction(self.act_demo)
-        self.act_update = QAction(i18n.tr("Check for updates..."), self)
+        self.act_update = QAction(
+            i18n.TRANSLATOR.tr("Check for updates..."), self
+        )
         self.act_update.triggered.connect(self._open_updates)
         self.help_menu.addAction(self.act_update)
         self.help_menu.addSeparator()
@@ -576,14 +575,16 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         bar.addSeparator()
 
         # Journal label + combo
-        self._journal_label = QLabel(i18n.tr("Journal:") + " ")
+        self._journal_label = QLabel(i18n.TRANSLATOR.tr("Journal:") + " ")
         bar.addWidget(self._journal_label)
         self._journal_combo = self._build_journal_combo()
         bar.addWidget(self._journal_combo)
 
         self._add_journal_btn = QToolButton(self)
         self._add_journal_btn.setText("+")
-        self._add_journal_btn.setToolTip(i18n.tr("Add a new journal"))
+        self._add_journal_btn.setToolTip(
+            i18n.TRANSLATOR.tr("Add a new journal")
+        )
         self._add_journal_btn.clicked.connect(self._new_journal)
         bar.addWidget(self._add_journal_btn)
 
@@ -591,7 +592,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
 
         # Validate button
         self._validate_btn = QToolButton(self)
-        self._validate_btn.setText(i18n.tr("Validate"))
+        self._validate_btn.setText(i18n.TRANSLATOR.tr("Validate"))
         self._validate_btn.setShortcut("Ctrl+Shift+V")
         self._validate_btn.clicked.connect(self._run_validation)
         bar.addWidget(self._validate_btn)
@@ -685,7 +686,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         )
 
         dlg = QDialog(self)
-        dlg.setWindowTitle(i18n.tr("Add Journal"))
+        dlg.setWindowTitle(i18n.TRANSLATOR.tr("Add Journal"))
         dlg.setMinimumWidth(440)
         form = QFormLayout(dlg)
 
@@ -704,7 +705,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         sp_size.setValue(12)
         cb_page = QComboBox()
         cb_page.addItems(["letter", "a4"])
-        chk_lineno = QCheckBox(i18n.tr("Number lines (continuous)"))
+        chk_lineno = QCheckBox(i18n.TRANSLATOR.tr("Number lines (continuous)"))
         cb_csl = QComboBox()
         for label, stem in (
             ("IEEE", "ieee"),
@@ -736,18 +737,18 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         fmt_widget = QWidget()
         fmt_widget.setLayout(fmt_row)
 
-        form.addRow(i18n.tr("Journal ID") + " *", ed_id)
-        form.addRow(i18n.tr("Name") + " *", ed_name)
-        form.addRow(i18n.tr("Publisher"), ed_publisher)
-        form.addRow(i18n.tr("Columns"), cb_columns)
-        form.addRow(i18n.tr("Line spacing"), cb_spacing)
-        form.addRow(i18n.tr("Font"), ed_font)
-        form.addRow(i18n.tr("Font size (pt)"), sp_size)
-        form.addRow(i18n.tr("Page size"), cb_page)
-        form.addRow(i18n.tr("Line numbers"), chk_lineno)
-        form.addRow(i18n.tr("Citation style"), cb_csl)
-        form.addRow(i18n.tr("Abstract max words"), sp_abs)
-        form.addRow(i18n.tr("Export formats"), fmt_widget)
+        form.addRow(i18n.TRANSLATOR.tr("Journal ID") + " *", ed_id)
+        form.addRow(i18n.TRANSLATOR.tr("Name") + " *", ed_name)
+        form.addRow(i18n.TRANSLATOR.tr("Publisher"), ed_publisher)
+        form.addRow(i18n.TRANSLATOR.tr("Columns"), cb_columns)
+        form.addRow(i18n.TRANSLATOR.tr("Line spacing"), cb_spacing)
+        form.addRow(i18n.TRANSLATOR.tr("Font"), ed_font)
+        form.addRow(i18n.TRANSLATOR.tr("Font size (pt)"), sp_size)
+        form.addRow(i18n.TRANSLATOR.tr("Page size"), cb_page)
+        form.addRow(i18n.TRANSLATOR.tr("Line numbers"), chk_lineno)
+        form.addRow(i18n.TRANSLATOR.tr("Citation style"), cb_csl)
+        form.addRow(i18n.TRANSLATOR.tr("Abstract max words"), sp_abs)
+        form.addRow(i18n.TRANSLATOR.tr("Export formats"), fmt_widget)
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok
@@ -763,7 +764,9 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         name = ed_name.text().strip()
         if not jid or not name:
             QMessageBox.warning(
-                self, APP_NAME, i18n.tr("Journal ID and Name are required.")
+                self,
+                APP_NAME,
+                i18n.TRANSLATOR.tr("Journal ID and Name are required."),
             )
             return
         formats = [
@@ -801,14 +804,14 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
             return
         self._refresh_journal_combo(select_id=jid)
         self.statusBar().showMessage(
-            i18n.tr("Journal added: {name}").format(name=name), 4000
+            i18n.TRANSLATOR.tr("Journal added: {name}").format(name=name), 4000
         )
 
     # ------------------------------------------ validation dock
 
     def _build_validation_dock(self) -> None:
         """Create and add the validation results dock widget."""
-        dock = QDockWidget(i18n.tr("Validation"), self)
+        dock = QDockWidget(i18n.TRANSLATOR.tr("Validation"), self)
         dock.setObjectName("ValidationDock")
         dock.setFeatures(
             QDockWidget.DockWidgetFeature.DockWidgetMovable
@@ -818,7 +821,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         layout = QVBoxLayout(container)
         layout.setContentsMargins(4, 4, 4, 4)
 
-        validate_btn = QPushButton(i18n.tr("Validate"))
+        validate_btn = QPushButton(i18n.TRANSLATOR.tr("Validate"))
         validate_btn.setShortcut("Ctrl+Shift+V")
         validate_btn.clicked.connect(self._run_validation)
         layout.addWidget(validate_btn)
@@ -849,7 +852,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
             result = paper.validate(journal_id)
             warnings = list(result)
             if not warnings:
-                item = QListWidgetItem(i18n.tr("No issues found"))
+                item = QListWidgetItem(i18n.TRANSLATOR.tr("No issues found"))
                 item.setForeground(QColor("#008800"))
                 lw.addItem(item)
             else:
@@ -861,16 +864,16 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
                 for w in warnings:
                     sev = str(w.severity).upper()
                     color = sev_colors.get(sev, "#333333")
-                    severity = i18n.tr(sev)
-                    detail = i18n.tr("[{severity}] {message}").format(
-                        severity=severity, message=w.message
-                    )
+                    severity = i18n.TRANSLATOR.tr(sev)
+                    detail = i18n.TRANSLATOR.tr(
+                        "[{severity}] {message}"
+                    ).format(severity=severity, message=w.message)
                     item = QListWidgetItem(detail)
                     item.setForeground(QColor(color))
                     lw.addItem(item)
         except Exception as exc:
             item = QListWidgetItem(
-                i18n.tr("Validation error: {message}").format(
+                i18n.TRANSLATOR.tr("Validation error: {message}").format(
                     message=str(exc)
                 )
             )
@@ -879,9 +882,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
 
     # ------------------------------------------ themes
 
-    def _apply_theme(
-        self, theme_id: str, *, persist: bool = True
-    ) -> None:
+    def _apply_theme(self, theme_id: str, *, persist: bool = True) -> None:
         """Apply a theme from epy_reports (if available)."""
         try:
             theme = _themes.get(theme_id)
@@ -912,8 +913,8 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         """Tell the user a saved theme is gone and which one replaces it."""
         QMessageBox.information(
             self,
-            i18n.tr("Theme not found"),
-            i18n.tr(
+            i18n.TRANSLATOR.tr("Theme not found"),
+            i18n.TRANSLATOR.tr(
                 "The saved theme '{saved}' no longer exists. "
                 "The theme '{applied}' is applied instead."
             ).format(saved=stale_id, applied=applied.display_name),
@@ -947,7 +948,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
             journal_name=(
                 self._journal_combo.currentText() if journal_id else None
             ),
-            language=i18n.current_language(),
+            language=i18n.TRANSLATOR.current_language(),
         )
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
@@ -999,31 +1000,31 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
     def _retranslate_ui(self) -> None:
         """Re-apply translations to every captured widget."""
         for action, english in self._tr_actions.items():
-            action.setText(i18n.tr(english))
+            action.setText(i18n.TRANSLATOR.tr(english))
         for menu, english in self._tr_menus.items():
-            menu.setTitle(i18n.tr(english))
+            menu.setTitle(i18n.TRANSLATOR.tr(english))
         for btn, english in self._toolbar_buttons:
-            btn.setText(i18n.tr(english))
-        self._journal_label.setText(i18n.tr("Journal:") + " ")
-        self._validate_btn.setText(i18n.tr("Validate"))
-        self.theme_controller.set_language(i18n.current_language())
+            btn.setText(i18n.TRANSLATOR.tr(english))
+        self._journal_label.setText(i18n.TRANSLATOR.tr("Journal:") + " ")
+        self._validate_btn.setText(i18n.TRANSLATOR.tr("Validate"))
+        self.theme_controller.set_language(i18n.TRANSLATOR.current_language())
         self._sync_language_menu()
 
     def _set_language(self, code: str) -> None:
         """Persist the chosen UI language and relabel the UI live."""
         self._settings.setValue("language", code)
-        i18n.set_language(code)
+        i18n.TRANSLATOR.set_language(code)
         header = self.header
         if header is not None:
             header.set_language(code)
             header.set_texts(
                 "ePy Papers",
-                i18n.tr("Journal manuscripts from one source."),
+                i18n.TRANSLATOR.tr("Journal manuscripts from one source."),
             )
 
     def _sync_language_menu(self) -> None:
         """Tick the radio item matching the active language."""
-        self.lang_actions[i18n.current_language()].setChecked(True)
+        self.lang_actions[i18n.TRANSLATOR.current_language()].setChecked(True)
 
     # ------------------------------------------ on-active-tab helper
 
@@ -1035,9 +1036,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         if tab is None:
             return
         default = (
-            str(tab.path.with_suffix(".docx"))
-            if tab.path
-            else "draft.docx"
+            str(tab.path.with_suffix(".docx")) if tab.path else "draft.docx"
         )
         filename, _ = QFileDialog.getSaveFileName(
             self, "Export DOCX", default, "Word document (*.docx)"
@@ -1055,9 +1054,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         if tab is None:
             return
         default = (
-            str(tab.path.with_suffix(".tex"))
-            if tab.path
-            else "draft.tex"
+            str(tab.path.with_suffix(".tex")) if tab.path else "draft.tex"
         )
         filename, _ = QFileDialog.getSaveFileName(
             self, "Export LaTeX", default, "LaTeX (*.tex)"
@@ -1075,9 +1072,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         if tab is None:
             return
         default = (
-            str(tab.path.with_suffix(".pdf"))
-            if tab.path
-            else "draft.pdf"
+            str(tab.path.with_suffix(".pdf")) if tab.path else "draft.pdf"
         )
         filename, _ = QFileDialog.getSaveFileName(
             self, "Export PDF", default, "PDF (*.pdf)"
@@ -1095,9 +1090,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         if tab is None:
             return
         default = (
-            str(tab.path.with_suffix(".html"))
-            if tab.path
-            else "draft.html"
+            str(tab.path.with_suffix(".html")) if tab.path else "draft.html"
         )
         filename, _ = QFileDialog.getSaveFileName(
             self, "Export HTML", default, "HTML (*.html)"
@@ -1116,11 +1109,14 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
             html = _build_preview_html(tab.text(), self._current_profile())
             target.write_text(html, encoding="utf-8")
             self.statusBar().showMessage(
-                i18n.tr("Exported: {name}").format(name=target.name), 5000
+                i18n.TRANSLATOR.tr("Exported: {name}").format(
+                    name=target.name
+                ),
+                5000,
             )
         except Exception as exc:
             QMessageBox.critical(
-                self, i18n.tr("Export HTML failed"), str(exc)
+                self, i18n.TRANSLATOR.tr("Export HTML failed"), str(exc)
             )
         finally:
             self._exports_in_flight -= 1
@@ -1179,9 +1175,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         worker.wait()
         return failure.get("error")
 
-    def _do_export(
-        self, tab, target: Path, fmt: str
-    ) -> None:
+    def _do_export(self, tab, target: Path, fmt: str) -> None:
         """Write the paper in ``fmt``, off the GUI thread, and report.
 
         PDF is the only format that needs a LaTeX engine. When none is
@@ -1194,7 +1188,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
 
         if self._exports_in_flight:
             self.statusBar().showMessage(
-                i18n.tr("An export is already running."), 5000
+                i18n.TRANSLATOR.tr("An export is already running."), 5000
             )
             return
 
@@ -1206,8 +1200,10 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         def _write() -> None:
             Paper(text, base_dir).to_draft(journal_id, target, fmt=fmt)
 
-        title = i18n.tr("Exporting {format}").format(format=fmt.upper())
-        label = i18n.tr("Writing {name}…").format(name=target.name)
+        title = i18n.TRANSLATOR.tr("Exporting {format}").format(
+            format=fmt.upper()
+        )
+        label = i18n.TRANSLATOR.tr("Writing {name}…").format(name=target.name)
         # Raised for the whole export, INCLUDING the TinyTeX offer and
         # both progress dialogs: each runs a nested event loop in which
         # the autosave timer can fire while the paper is being written.
@@ -1222,20 +1218,23 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
             if error is not None:
                 QMessageBox.critical(
                     self,
-                    i18n.tr("Export {format} failed").format(
+                    i18n.TRANSLATOR.tr("Export {format} failed").format(
                         format=fmt.upper()
                     ),
                     str(error),
                 )
                 self.statusBar().showMessage(
-                    i18n.tr("Export failed: {name}").format(
+                    i18n.TRANSLATOR.tr("Export failed: {name}").format(
                         name=target.name
                     ),
                     5000,
                 )
                 return
             self.statusBar().showMessage(
-                i18n.tr("Exported: {name}").format(name=target.name), 5000
+                i18n.TRANSLATOR.tr("Exported: {name}").format(
+                    name=target.name
+                ),
+                5000,
             )
         finally:
             self._exports_in_flight -= 1
@@ -1251,8 +1250,8 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
 
         answer = QMessageBox.question(
             self,
-            i18n.tr("Install LaTeX for PDF export"),
-            i18n.tr(
+            i18n.TRANSLATOR.tr("Install LaTeX for PDF export"),
+            i18n.TRANSLATOR.tr(
                 "PDF export needs a LaTeX engine, which is not installed."
                 "\n\nepy_papers can download and install a private TinyTeX "
                 "(~{download_mb} MB) now — a one-time download reused on "
@@ -1273,13 +1272,13 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
             install_tinytex()
 
         error = self._run_off_thread(
-            i18n.tr("Installing LaTeX"),
-            i18n.tr("Downloading and installing TinyTeX…"),
+            i18n.TRANSLATOR.tr("Installing LaTeX"),
+            i18n.TRANSLATOR.tr("Downloading and installing TinyTeX…"),
             _install,
         )
         if error is not None:
             QMessageBox.critical(
-                self, i18n.tr("TinyTeX install failed"), str(error)
+                self, i18n.TRANSLATOR.tr("TinyTeX install failed"), str(error)
             )
             return False
         return True
@@ -1310,8 +1309,8 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         except (FileNotFoundError, OSError) as exc:
             QMessageBox.warning(
                 self,
-                i18n.tr("Demo unavailable"),
-                i18n.tr(
+                i18n.TRANSLATOR.tr("Demo unavailable"),
+                i18n.TRANSLATOR.tr(
                     "Could not load the bundled demo: {why}"
                 ).format(why=exc),
             )
@@ -1334,9 +1333,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         tab.dirtyChanged.connect(
             lambda _flag, t=tab: self._refresh_tab_title(t)
         )
-        tab.pathChanged.connect(
-            lambda t=tab: self._refresh_tab_title(t)
-        )
+        tab.pathChanged.connect(lambda t=tab: self._refresh_tab_title(t))
         index = self.tabs.addTab(tab, tab.title())
         self.tabs.setCurrentIndex(index)
         tab.set_journal(self._current_profile())
@@ -1360,7 +1357,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
             choice = QMessageBox.question(
                 self,
                 APP_NAME,
-                i18n.tr(
+                i18n.TRANSLATOR.tr(
                     "The manuscript must be saved before exporting via "
                     "epy_docs. Save now?"
                 ),
@@ -1379,14 +1376,16 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
             tab.path,
             identity_id=self._current_theme.id,
             page_format=self._page_format,
-            language=i18n.current_language(),
+            language=i18n.TRANSLATOR.current_language(),
             parent=self,
         )
         if dialog.exec() != DocsExportDialog.DialogCode.Accepted:
             return
         dialog.persist_settings()
 
-        self.statusBar().showMessage(i18n.tr("Exporting via epy_docs..."), 0)
+        self.statusBar().showMessage(
+            i18n.TRANSLATOR.tr("Exporting via epy_docs..."), 0
+        )
         self._docs_worker = _RenderWorker(
             source_path=tab.path,
             layout=dialog.layout_name,
@@ -1403,7 +1402,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
     def _on_docs_done_ok(self, out_dir: str) -> None:
         """Report where the documents were written."""
         self.statusBar().showMessage(
-            i18n.tr("Exported to {path}").format(path=out_dir), 5000
+            i18n.TRANSLATOR.tr("Exported to {path}").format(path=out_dir), 5000
         )
 
     def _on_docs_done_err(self, message: str) -> None:
@@ -1412,29 +1411,23 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         QMessageBox.critical(
             self,
             APP_NAME,
-            i18n.tr("epy_docs export failed:") + "\n\n" + message,
+            i18n.TRANSLATOR.tr("epy_docs export failed:") + "\n\n" + message,
         )
-
 
     def _build_assistant(self) -> None:
         """Add the shared assistant beside the step guide."""
-        from epy_papers.epy_suite_connect._studio_hooks.assistant import (
-            available,
-            create_panel,
-        )
-
-        if not available():
+        if not assistant_available():
             return
-        panel = create_panel(
+        panel = create_assistant_panel(
             app_id="epy_papers",
             profile="You edit an academic manuscript. Preserve its "
             "journal structure, citations, captions and formal "
             "register. Never invent references or results.",
             context_provider=self._assistant_context,
             apply_callback=self._assistant_apply,
-            language=i18n.current_language(),
+            language=i18n.TRANSLATOR.current_language(),
         )
-        dock = QDockWidget(i18n.tr("Assistant"), self)
+        dock = QDockWidget(i18n.TRANSLATOR.tr("Assistant"), self)
         dock.setObjectName("assistant")
         dock.setMinimumWidth(330)
         dock.setWidget(panel)
@@ -1456,11 +1449,12 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         """
         return {
             "steps": [
-                (i18n.tr(title), i18n.tr(hint))
+                (i18n.TRANSLATOR.tr(title), i18n.TRANSLATOR.tr(hint))
                 for title, hint in _GUIDE_STEPS
             ],
             "stages": [
-                (first, i18n.tr(name)) for first, name in _GUIDE_STAGES
+                (first, i18n.TRANSLATOR.tr(name))
+                for first, name in _GUIDE_STAGES
             ],
             "current_step": self.guide.current(),
         }
@@ -1540,7 +1534,8 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         tab.save()
         self._refresh_tab_title(tab)
         self.statusBar().showMessage(
-            i18n.tr("Saved: {path}").format(path=str(tab.path)), 3000
+            i18n.TRANSLATOR.tr("Saved: {path}").format(path=str(tab.path)),
+            3000,
         )
         self._run_validation()
         return True
@@ -1550,9 +1545,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         tab = self._current_tab()
         if tab is None:
             return False
-        default = (
-            str(tab.path) if tab.path is not None else "paper.md"
-        )
+        default = str(tab.path) if tab.path is not None else "paper.md"
         filename, _ = QFileDialog.getSaveFileName(
             self, "Save As", default, FILE_FILTER
         )
@@ -1564,7 +1557,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         tab.save_as(target)
         self._refresh_tab_title(tab)
         self.statusBar().showMessage(
-            i18n.tr("Saved: {path}").format(path=str(target)), 3000
+            i18n.TRANSLATOR.tr("Saved: {path}").format(path=str(target)), 3000
         )
         self._run_validation()
         return True
@@ -1577,17 +1570,19 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         if tab.dirty:
             choice = QMessageBox.question(
                 self,
-                i18n.tr("Reload"),
-                i18n.tr("Discard unsaved changes and reload from disk?"),
-                QMessageBox.StandardButton.Yes
-                | QMessageBox.StandardButton.No,
+                i18n.TRANSLATOR.tr("Reload"),
+                i18n.TRANSLATOR.tr(
+                    "Discard unsaved changes and reload from disk?"
+                ),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
             )
             if choice != QMessageBox.StandardButton.Yes:
                 return
         tab.reload()
         self.statusBar().showMessage(
-            i18n.tr("Reloaded: {path}").format(path=str(tab.path)), 2000
+            i18n.TRANSLATOR.tr("Reloaded: {path}").format(path=str(tab.path)),
+            2000,
         )
         self._run_validation()
 
@@ -1605,6 +1600,7 @@ class PaperWindow(EditorWindowMixin, QMainWindow):
         """Accept drags that carry file URLs."""
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
+
 
 def _run_register(make_default: bool) -> int:
     """Register the app for ``.md`` / ``.markdown`` on Windows."""
@@ -1634,9 +1630,7 @@ def main(argv: list[str] | None = None) -> int:
         prog="epy_papers",
         description="Paper authoring editor.",
     )
-    parser.add_argument(
-        "files", nargs="*", help="Paper files to open."
-    )
+    parser.add_argument("files", nargs="*", help="Paper files to open.")
     parser.add_argument(
         "--version",
         action="store_true",
@@ -1723,7 +1717,7 @@ def main(argv: list[str] | None = None) -> int:
     win.header = install_header(
         win,
         title="ePy Papers",
-        subtitle=i18n.tr("Journal manuscripts from one source."),
+        subtitle=i18n.TRANSLATOR.tr("Journal manuscripts from one source."),
         logo_path=Path(__file__).resolve().parents[2]
         / "_config"
         / "_media"
@@ -1731,7 +1725,7 @@ def main(argv: list[str] | None = None) -> int:
         guide_dock=getattr(win, "guide_dock", None),
         assistant_dock=getattr(win, "assistant_dock", None),
         on_studio=studio_launcher(win),
-        language=i18n.current_language(),
+        language=i18n.TRANSLATOR.current_language(),
     )
     win.show()
     for f in args.files:
@@ -1739,4 +1733,3 @@ def main(argv: list[str] | None = None) -> int:
         if p.exists():
             win.open_path(p)
     return app.exec()
-

@@ -54,7 +54,7 @@ class AppearanceDialog(QDialog):
             language: ``es`` or ``en``, for the names under the pages.
         """
         super().__init__(parent)
-        self.setWindowTitle(i18n.tr("Appearance"))
+        self.setWindowTitle(i18n.TRANSLATOR.tr("Appearance"))
         self.setMinimumSize(1040, 620)
 
         self.identity_gallery = AppearanceGallery(
@@ -71,7 +71,7 @@ class AppearanceDialog(QDialog):
         self.journal_notice.setVisible(journal_name is not None)
         if journal_name is not None:
             self.journal_notice.setText(
-                i18n.tr(
+                i18n.TRANSLATOR.tr(
                     "The journal {name} is selected: its profile alone "
                     "sets the geometry of the journal draft (DOCX, "
                     "LaTeX). The identity and the page format apply to "
@@ -81,10 +81,16 @@ class AppearanceDialog(QDialog):
 
         columns = QHBoxLayout()
         columns.addLayout(
-            self._column(i18n.tr("Identity"), self.identity_gallery), 3
+            self._column(
+                i18n.TRANSLATOR.tr("Identity"), self.identity_gallery
+            ),
+            3,
         )
         columns.addLayout(
-            self._column(i18n.tr("Page format"), self.format_gallery), 2
+            self._column(
+                i18n.TRANSLATOR.tr("Page format"), self.format_gallery
+            ),
+            2,
         )
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok
@@ -100,7 +106,7 @@ class AppearanceDialog(QDialog):
         root.addWidget(self.journal_notice)
         root.addLayout(columns, 1)
         root.addWidget(buttons)
-        i18n.translate_widget(self)
+        i18n.TRANSLATOR.translate_widget(self)
 
     @staticmethod
     def _column(title: str, gallery: AppearanceGallery) -> QVBoxLayout:

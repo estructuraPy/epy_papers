@@ -15,6 +15,7 @@ from epy_papers._core._design import (
     disclosure_block,
     document_css,
 )
+from epy_papers._core._diagrams import DEFAULT_IDENTITY
 from epy_papers._core._themes_base import Theme
 
 _SELECTORS = (
@@ -46,14 +47,14 @@ def test_an_unknown_design_block_is_refused_by_name():
 
 
 def test_design_css_defines_component_selectors():
-    theme = themes.get(themes.DEFAULT_THEME_ID)
+    theme = themes.get(DEFAULT_IDENTITY)
     css = design_css(theme, scope="")
     for selector in _SELECTORS:
         assert selector in css
 
 
 def test_document_css_wraps_components_with_root_vars():
-    theme = themes.get(themes.DEFAULT_THEME_ID)
+    theme = themes.get(DEFAULT_IDENTITY)
     css = document_css(theme)
     assert "--epy-primary" in css
     assert ".stat" in css

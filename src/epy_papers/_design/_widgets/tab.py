@@ -9,6 +9,7 @@ from functools import lru_cache
 from importlib import resources
 from pathlib import Path
 
+import markdown
 from epy_export import epy_suite_connect as export_door
 from epy_export.epy_suite_connect import (
     DiagramInsertDialog,
@@ -196,9 +197,7 @@ def _design_css(format_id: str | None = None) -> str:
         # (``body``); the preview keeps the sheet inside ``.page``, so the
         # body rules are scoped to the page body or the shell itself would
         # split into columns.
-        structure += re.sub(
-            r"(?m)^body\s*\{", ".page .body-section {", page
-        )
+        structure += re.sub(r"(?m)^body\s*\{", ".page .body-section {", page)
     return design_css(theme, scope="") + "\n" + structure
 
 
@@ -272,100 +271,18 @@ def _format_summary(profile: dict | None) -> str:
     font_pt = p.get("font_size_pt", 12) or 12
     page = str(p.get("page_size", "letter")).upper()
     ln = str(p.get("line_numbers", "off")).lower() not in (
-        "off", "", "false", "no", "none", "0"
+        "off",
+        "",
+        "false",
+        "no",
+        "none",
+        "0",
     )
     return (
         f"Formatted for <b>{_html.escape(name)}</b> &middot; {col} &middot; "
         f"{spacing} spaced &middot; {font_pt} pt &middot; {page} &middot; "
         f"line numbers {'on' if ln else 'off'}"
     )
-
-
-def _md_to_html_basic(text: str) -> str:
-    """Convert Markdown to HTML without external dependencies.
-
-    Handles headings, bold, italic, code blocks, fenced code, inline
-    code, blockquotes, and paragraphs. Used when the ``markdown`` package
-    is not installed.
-    """
-    lines = text.split("\n")
-    out: list[str] = []
-    in_code = False
-    code_buf: list[str] = []
-    code_lang = ""
-    para_buf: list[str] = []
-
-    def flush_para() -> None:
-        if para_buf:
-            out.append(f"<p>{' '.join(para_buf).strip()}</p>")
-            para_buf.clear()
-
-    def inline(s: str) -> str:
-        s = _html.escape(s)
-        s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
-        s = re.sub(r"\*(.+?)\*", r"<em>\1</em>", s)
-        s = re.sub(r"`(.+?)`", r"<code>\1</code>", s)
-        s = re.sub(
-            r"\[([^\]]+)\]\(([^)]+)\)",
-            r'<a href="\2">\1</a>',
-            s,
-        )
-        return s
-
-    for line in lines:
-        # Fenced code block toggle
-        fence = re.match(r"^```(\w*)", line)
-        if fence:
-            if not in_code:
-                flush_para()
-                in_code = True
-                code_lang = fence.group(1)
-                code_buf = []
-            else:
-                lang_cls = (
-                    f' class="language-{code_lang}"' if code_lang else ""
-                )
-                body = _html.escape("\n".join(code_buf))
-                out.append(
-                    f"<pre><code{lang_cls}>{body}</code></pre>"
-                )
-                in_code = False
-                code_buf = []
-            continue
-        if in_code:
-            code_buf.append(line)
-            continue
-
-        # Headings
-        m = re.match(r"^(#{1,6})\s+(.*)", line)
-        if m:
-            flush_para()
-            level = len(m.group(1))
-            # Strip Quarto attributes {#id ...}
-            heading = re.sub(r"\{[^}]+\}", "", m.group(2)).strip()
-            out.append(f"<h{level}>{inline(heading)}</h{level}>")
-            continue
-
-        # Blockquote
-        m = re.match(r"^>\s?(.*)", line)
-        if m:
-            flush_para()
-            out.append(f"<blockquote>{inline(m.group(1))}</blockquote>")
-            continue
-
-        # Blank line → paragraph boundary
-        if not line.strip():
-            flush_para()
-            continue
-
-        para_buf.append(inline(line))
-
-    flush_para()
-    if in_code and code_buf:
-        body = _html.escape("\n".join(code_buf))
-        out.append(f"<pre><code>{body}</code></pre>")
-
-    return "\n".join(out)
 
 
 @lru_cache(maxsize=1)
@@ -491,7 +408,12 @@ _LINE_NUMBER_NOTICE_HTML = """
 def _wants_line_numbers(profile: dict | None) -> bool:
     """Whether the profile asks for numbered manuscript lines."""
     return str((profile or {}).get("line_numbers", "off")).lower() not in (
-        "off", "", "false", "no", "none", "0"
+        "off",
+        "",
+        "false",
+        "no",
+        "none",
+        "0",
     )
 
 
@@ -554,7 +476,9 @@ def _build_preview_html(text: str, profile: dict | None = None) -> str:
     """
     profile = profile or {}
     blinded = str(profile.get("blinding", "")).lower() in (
-        "double", "double-blind", "double_blind"
+        "double",
+        "double-blind",
+        "double_blind",
     )
     try:
         fm_text, body_text = split_front_matter(text)
@@ -564,6 +488,7 @@ def _build_preview_html(text: str, profile: dict | None = None) -> str:
     meta: dict = {}
     try:
         import yaml
+
         if fm_text.strip():
             meta = yaml.safe_load(fm_text) or {}
     except Exception:
@@ -587,13 +512,11 @@ def _build_preview_html(text: str, profile: dict | None = None) -> str:
     elif isinstance(authors_raw, dict):
         authors_raw = [authors_raw]
     author_names: list[str] = []
-    for a in (authors_raw or []):
+    for a in authors_raw or []:
         if isinstance(a, dict):
             n = a.get("name", "")
             aff = a.get("affiliation", "")
-            author_names.append(
-                f"{n}, {aff}" if aff else n
-            )
+            author_names.append(f"{n}, {aff}" if aff else n)
         elif isinstance(a, str):
             author_names.append(a)
 
@@ -625,22 +548,14 @@ def _build_preview_html(text: str, profile: dict | None = None) -> str:
 
     # --- declarations ---
     decl_raw = meta.get("declarations", {})
-    decl_items = (
-        list(decl_raw.items()) if isinstance(decl_raw, dict) else []
-    )
+    decl_items = list(decl_raw.items()) if isinstance(decl_raw, dict) else []
 
     # --- body HTML ---
-    body_text = inline_html(body_text, i18n.current_language())
-    try:
-        import markdown
-        body_html = markdown.markdown(
-            body_text,
-            extensions=["tables", "fenced_code"],
-        )
-    except ImportError:
-        body_html = _md_to_html_basic(body_text)
-    except Exception:
-        body_html = _md_to_html_basic(body_text)
+    body_text = inline_html(body_text, i18n.TRANSLATOR.current_language())
+    body_html = markdown.markdown(
+        body_text,
+        extensions=["tables", "fenced_code"],
+    )
 
     # --- assemble ---
     parts: list[str] = []
@@ -673,9 +588,7 @@ def _build_preview_html(text: str, profile: dict | None = None) -> str:
         )
 
     if highlights:
-        items = "".join(
-            f"<li>{_html.escape(str(h))}</li>" for h in highlights
-        )
+        items = "".join(f"<li>{_html.escape(str(h))}</li>" for h in highlights)
         parts.append(
             '<div class="highlights-block">'
             "<strong>Highlights</strong>"
@@ -688,9 +601,7 @@ def _build_preview_html(text: str, profile: dict | None = None) -> str:
             f"<em>{_html.escape(str(k))}:</em> {_html.escape(str(v))}"
             for k, v in decl_items
         )
-        parts.append(
-            f'<div class="declarations-block">{decl_html}</div>'
-        )
+        parts.append(f'<div class="declarations-block">{decl_html}</div>')
 
     if body_html:
         parts.append(f'<div class="body-section">{body_html}</div>')
@@ -791,24 +702,17 @@ class PaperTab(EditorTabMixin, QWidget):
 
     def _setup_editor(self) -> None:
         """Configure the editor with monospace font and 4-space tabs."""
-        font = QFontDatabase.systemFont(
-            QFontDatabase.SystemFont.FixedFont
-        )
+        font = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
         if font.pointSize() < 1:
             font = QFont("Consolas")
         font.setPointSize(11)
         self.editor.setFont(font)
         metrics = self.editor.fontMetrics()
-        self.editor.setTabStopDistance(
-            4 * metrics.horizontalAdvance(" ")
-        )
-        self.editor.setLineWrapMode(
-            QPlainTextEdit.LineWrapMode.WidgetWidth
-        )
+        self.editor.setTabStopDistance(4 * metrics.horizontalAdvance(" "))
+        self.editor.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
         self.editor.setPlaceholderText(
-            i18n.tr(
-                "Type paper Markdown here. "
-                "Preview updates on the right."
+            i18n.TRANSLATOR.tr(
+                "Type paper Markdown here. Preview updates on the right."
             )
         )
 
@@ -822,10 +726,6 @@ class PaperTab(EditorTabMixin, QWidget):
     @property
     def dirty(self) -> bool:
         """Return ``True`` if the buffer has unsaved changes."""
-        return self._dirty
-
-    def is_dirty(self) -> bool:
-        """Alias for the ``dirty`` property."""
         return self._dirty
 
     def title(self) -> str:
@@ -853,9 +753,7 @@ class PaperTab(EditorTabMixin, QWidget):
             return False
         # Atomic: a save that dies mid-write must not truncate the only
         # copy, and the autosave timer makes that write far more frequent.
-        export_door.write_text_atomic(
-            self._path, self.editor.toPlainText()
-        )
+        export_door.write_text_atomic(self._path, self.editor.toPlainText())
         self._set_dirty(False)
         return True
 
@@ -934,7 +832,7 @@ class PaperTab(EditorTabMixin, QWidget):
         """
         dialog = DiagramInsertDialog(
             diagram_owner(),
-            language=i18n.current_language(),
+            language=i18n.TRANSLATOR.current_language(),
             identity_id=diagram_identity(),
             parent=self,
         )
@@ -1101,9 +999,7 @@ class PaperTab(EditorTabMixin, QWidget):
         """Cache the preview scroll position for the next render."""
         page = self.view.page()
         if page is not None:
-            page.runJavaScript(
-                _CAPTURE_POS_JS, self._store_position
-            )
+            page.runJavaScript(_CAPTURE_POS_JS, self._store_position)
 
     def _store_position(self, pos: object) -> None:
         """Record a captured ``epypos=…`` token."""

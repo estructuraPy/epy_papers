@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from epy_papers._core import _themes as themes
+from epy_papers._core._diagrams import DEFAULT_IDENTITY
 
 
 def test_get_returns_the_requested_theme_when_present():
@@ -11,15 +12,15 @@ def test_get_returns_the_requested_theme_when_present():
 
 
 def test_get_falls_back_to_default_for_an_unknown_id():
-    assert themes.DEFAULT_THEME_ID in themes.THEMES  # precondition
+    assert DEFAULT_IDENTITY in themes.THEMES  # precondition
     result = themes.get("not-a-real-theme-id")
-    assert result.id == themes.DEFAULT_THEME_ID
+    assert result.id == DEFAULT_IDENTITY
 
 
 def test_get_falls_back_to_default_for_a_falsy_id():
     result = themes.get(None)
-    assert result.id == themes.DEFAULT_THEME_ID
-    assert themes.get("").id == themes.DEFAULT_THEME_ID
+    assert result.id == DEFAULT_IDENTITY
+    assert themes.get("").id == DEFAULT_IDENTITY
 
 
 def test_get_falls_back_to_any_registered_theme_when_default_is_missing(
@@ -30,9 +31,7 @@ def test_get_falls_back_to_any_registered_theme_when_default_is_missing(
     missing (a corrupt/edited bundle) and the app must still boot with whatever
     theme IS registered, rather than crashing.
     """
-    trimmed = {
-        k: v for k, v in themes.THEMES.items() if k != themes.DEFAULT_THEME_ID
-    }
+    trimmed = {k: v for k, v in themes.THEMES.items() if k != DEFAULT_IDENTITY}
     assert trimmed  # precondition: at least one non-default theme exists
     monkeypatch.setattr(themes, "THEMES", trimmed)
     result = themes.get("also-not-real")
@@ -56,7 +55,7 @@ def test_reload_rescans_and_mutates_the_existing_dict_in_place():
     original_dict = themes.THEMES
     result = themes.reload()
     assert result is original_dict  # same object, refreshed in place
-    assert themes.DEFAULT_THEME_ID in themes.THEMES
+    assert DEFAULT_IDENTITY in themes.THEMES
 
 
 def test_set_active_ignores_an_unregistered_id():

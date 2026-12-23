@@ -22,17 +22,10 @@ try:
 except ImportError as exc:
     raise SystemExit("Pillow is required: pip install pillow") from exc
 
-SIZES = icon_writer.SIZES
-
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "_config" / "_media"
 SRC_PNG = OUT_DIR / "epy_papers.png"
 
-
-# The frame builder, the ICO writer and its reader live once in epy_export.
-_letterbox = icon_writer.letterbox
-_write_ico = icon_writer.write_ico
-_verify_ico = icon_writer.verify_ico
 
 
 def generate() -> None:
@@ -44,7 +37,7 @@ def generate() -> None:
         raise SystemExit(str(exc)) from exc
     print(
         f"  ICO -> {ico_path}  "
-        f"({ico_path.stat().st_size:,} bytes, {count} sizes: {SIZES})"
+        f"({ico_path.stat().st_size:,} bytes, {count} sizes: {icon_writer.SIZES})"
     )
 
 

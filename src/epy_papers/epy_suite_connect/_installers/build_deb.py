@@ -116,11 +116,6 @@ SRC_PKG = REPO_ROOT / "src" / "epy_papers"
 # ---------------------------------------------------------------------------
 # ar(5) container and tar members: one writer, owned by epy_export
 # ---------------------------------------------------------------------------
-AR_MAGIC = debian_package.AR_MAGIC
-_ar_header = debian_package.ar_header
-_ar_pad = debian_package.ar_pad
-_tar_add_data = debian_package.tar_add_data
-_tar_add_dir = debian_package.tar_add_dir
 
 
 def _tar_add_tree(
@@ -149,7 +144,7 @@ def _build_control_tar() -> bytes:
             f"Description: {DESCRIPTION_SHORT}\n"
             f"{DESCRIPTION_LONG}\n"
         )
-        _tar_add_data(tf, "./control", control.encode(), mode=0o644)
+        debian_package.tar_add_data(tf, "./control", control.encode(), mode=0o644)
 
         # postinst
         postinst = textwrap.dedent("""\
@@ -203,7 +198,7 @@ def _build_control_tar() -> bytes:
 
             exit 0
         """)
-        _tar_add_data(tf, "./postinst", postinst.encode(), mode=0o755)
+        debian_package.tar_add_data(tf, "./postinst", postinst.encode(), mode=0o755)
 
         # prerm
         prerm = textwrap.dedent("""\
@@ -221,7 +216,7 @@ def _build_control_tar() -> bytes:
 
             exit 0
         """)
-        _tar_add_data(tf, "./prerm", prerm.encode(), mode=0o755)
+        debian_package.tar_add_data(tf, "./prerm", prerm.encode(), mode=0o755)
 
         # postrm
         postrm = textwrap.dedent("""\
@@ -238,7 +233,7 @@ def _build_control_tar() -> bytes:
 
             exit 0
         """)
-        _tar_add_data(tf, "./postrm", postrm.encode(), mode=0o755)
+        debian_package.tar_add_data(tf, "./postrm", postrm.encode(), mode=0o755)
 
     return buf.getvalue()
 
@@ -266,7 +261,7 @@ def _build_data_tar(png_path: Path) -> bytes:
             "./usr/share/icons/hicolor/256x256",
             "./usr/share/icons/hicolor/256x256/apps",
         ]:
-            _tar_add_dir(tf, d)
+            debian_package.tar_add_dir(tf, d)
 
         # /usr/bin/epy-papers launcher shell script.
         # Run from the dedicated virtualenv the postinst builds: it holds
@@ -280,7 +275,7 @@ def _build_data_tar(png_path: Path) -> bytes:
                 -c "import sys; sys.path.insert(0, '/usr/lib/epy-papers'); \
 from epy_papers._design._widgets.app import main; sys.exit(main())" "$@"
         """)
-        _tar_add_data(
+        debian_package.tar_add_data(
             tf, f"./usr/bin/{PKG_NAME}", launcher.encode(), mode=0o755
         )
 
@@ -303,7 +298,7 @@ from epy_papers._design._widgets.app import main; sys.exit(main())" "$@"
             MimeType=text/markdown;text/x-markdown;
             StartupNotify=true
         """)
-        _tar_add_data(
+        debian_package.tar_add_data(
             tf,
             "./usr/share/applications/epy_papers.desktop",
             desktop.encode(),
@@ -325,7 +320,7 @@ from epy_papers._design._widgets.app import main; sys.exit(main())" "$@"
               </mime-type>
             </mime-info>
         """)
-        _tar_add_data(
+        debian_package.tar_add_data(
             tf,
             "./usr/share/mime/packages/epy_papers.xml",
             mime_xml.encode(),
@@ -335,7 +330,7 @@ from epy_papers._design._widgets.app import main; sys.exit(main())" "$@"
         # App icon (256x256 PNG)
         if png_path.exists():
             icon_data = png_path.read_bytes()
-            _tar_add_data(
+            debian_package.tar_add_data(
                 tf,
                 "./usr/share/icons/hicolor/256x256/apps/epy_papers.png",
                 icon_data,
@@ -354,7 +349,6 @@ from epy_papers._design._widgets.app import main; sys.exit(main())" "$@"
 # ---------------------------------------------------------------------------
 # ar writer and verification
 # ---------------------------------------------------------------------------
-_write_ar = debian_package.write_ar
 
 
 def _verify_deb(path: Path) -> None:
@@ -380,7 +374,7 @@ def main() -> None:
     deb_path = OUT_DIR / deb_name
 
     print(f"Writing {deb_path} ...")
-    _write_ar(deb_path, [
+    debian_package.write_ar(deb_path, [
         ("debian-binary", b"2.0\n"),
         ("control.tar.gz", control_tar),
         ("data.tar.gz", data_tar),

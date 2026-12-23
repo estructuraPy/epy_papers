@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import sys
 import warnings
 from typing import Any, cast
 
@@ -84,52 +83,6 @@ def test_journal_css_defaults_to_times_with_no_font_named():
     assert "'Times New Roman', Times, serif" in css
 
 
-def test_md_to_html_basic_renders_headings_paragraphs_and_inline_markup():
-    html = tab_module._md_to_html_basic(
-        "# Title\n\nA paragraph with **bold** and *italic* and `code`.\n"
-    )
-    assert "<h1>Title</h1>" in html
-    assert "<strong>bold</strong>" in html
-    assert "<em>italic</em>" in html
-    assert "<code>code</code>" in html
-
-
-def test_md_to_html_basic_renders_links_blockquotes_and_fenced_code():
-    html = tab_module._md_to_html_basic(
-        "> A quote\n\n"
-        "[a link](https://example.com)\n\n"
-        "```python\nprint('hi')\n```\n"
-    )
-    assert "<blockquote>A quote</blockquote>" in html
-    assert '<a href="https://example.com">a link</a>' in html
-    assert '<pre><code class="language-python">' in html
-    assert "print(&#x27;hi&#x27;)" in html or "print('hi')" in html
-
-
-def test_md_to_html_basic_strips_quarto_heading_attributes():
-    html = tab_module._md_to_html_basic("## Section {#sec-one}\n")
-    assert "<h2>Section</h2>" in html
-    assert "{#sec-one}" not in html
-
-
-def test_md_to_html_basic_closes_an_unterminated_fence_at_eof():
-    r"""An unterminated fence must not swallow the document silently.
-
-    The buffered code is still emitted. No trailing newline after "left
-    open" on purpose: ``text.split("\\n")``
-    on a string that DOES end in ``\\n`` yields a trailing empty element,
-    which the buffered join would render as a trailing blank line inside
-    the ``<code>`` block -- a real, but separate, detail from what this
-    test is pinning (that an unterminated fence still emits its content).
-    """
-    html = tab_module._md_to_html_basic("```\nleft open")
-    assert "<pre><code>left open</code></pre>" in html
-
-
-def test_md_to_html_basic_ignores_purely_blank_input():
-    assert tab_module._md_to_html_basic("\n\n   \n") == ""
-
-
 def test_faithful_preview_omits_base_href_when_resolution_fails(
     tmp_path, monkeypatch: pytest.MonkeyPatch
 ):
@@ -200,44 +153,8 @@ def test_build_preview_html_accepts_a_bare_string_for_highlights():
     assert "Just one highlight." in html
 
 
-def test_build_preview_html_falls_back_when_markdown_package_is_absent(
-    monkeypatch: pytest.MonkeyPatch,
-):
-    """``sys.modules["markdown"] = None`` forces the next import to fail.
-
-    ``import markdown`` to raise ``ImportError`` without uninstalling the real
-    package for the rest of the suite.
-    """
-    monkeypatch.setitem(sys.modules, "markdown", None)
-    html = tab_module._build_preview_html("# Title\n\nBody **bold**.\n")
-    assert "<h1>Title</h1>" in html
-    assert "<strong>bold</strong>" in html
-
-
-def test_build_preview_html_falls_back_when_markdown_conversion_raises(
-    monkeypatch: pytest.MonkeyPatch,
-):
-    """Counter-example to the ImportError case: the package IS importable but.
-
-    its own conversion blows up -- still recovered by the same fallback.
-    """
-    import markdown
-
-    monkeypatch.setattr(
-        markdown,
-        "markdown",
-        lambda *_a, **_k: (_ for _ in ()).throw(ValueError("bad extension")),
-    )
-    html = tab_module._build_preview_html("# Title\n\nBody.\n")
-    assert "<h1>Title</h1>" in html
-
-
 def test_build_preview_html_uses_the_real_markdown_package_normally():
-    """CONTROL: with nothing patched, the real ``markdown`` package (a project.
-
-    dependency) renders the body -- proves the two fallback tests above are
-    exercising a real substitution, not the only code path.
-    """
+    """The ``markdown`` package (a project dependency) renders the body."""
     html = tab_module._build_preview_html(
         "# Title\n\n| A | B |\n|---|---|\n| 1 | 2 |\n"
     )
@@ -283,12 +200,6 @@ def test_reload_is_a_noop_on_an_untitled_buffer(tab):
     tab.set_initial_text("some text", path=None)
     tab.reload()  # must not raise
     assert tab.text() == "some text"  # nothing changed
-
-
-def test_is_dirty_mirrors_the_dirty_property(tab):
-    assert tab.is_dirty() is False
-    tab._set_dirty(True)
-    assert tab.is_dirty() is True
 
 
 def test_toggle_bold_wraps_a_selection(tab):
@@ -446,9 +357,7 @@ def test_render_now_shows_an_error_page_when_the_fallback_preview_raises(
         lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("boom")),
     )
     tab.set_initial_text("anything", path=None)
-    html = (tab._preview_tmp_dir / "preview.html").read_text(
-        encoding="utf-8"
-    )
+    html = (tab._preview_tmp_dir / "preview.html").read_text(encoding="utf-8")
     assert "Preview error" in html
     assert "boom" in html
 

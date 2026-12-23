@@ -55,10 +55,6 @@ class ValidationResult:
         """Whether there are no ``error``-severity findings."""
         return not any(w.severity == Severity.ERROR for w in self.warnings)
 
-    def messages(self) -> list[str]:
-        """Return the findings as plain strings (back-compat helper)."""
-        return [w.message for w in self.warnings]
-
     def __iter__(self):
         """Iterate over warnings."""
         return iter(self.warnings)
@@ -142,9 +138,7 @@ def _check_abstract(res, ms, profile, name, lang, bilingual):
     """Abstract presence (bilingual) and word limit per language."""
     limit = _int(profile, "abstract_words")
     if ms.abstract.is_empty():
-        res.add(
-            "abstract-missing", Severity.ERROR, "Abstract is missing."
-        )
+        res.add("abstract-missing", Severity.ERROR, "Abstract is missing.")
         return
     if bilingual:
         for lc in LANGS:

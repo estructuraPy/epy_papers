@@ -100,8 +100,8 @@ class DocsExportDialog(_Shared):
         super().__init__(
             source_path,
             app_name="epy_papers",
-            translate=i18n.tr,
-            translate_widget=i18n.translate_widget,
+            translate=i18n.TRANSLATOR.tr,
+            translate_widget=i18n.TRANSLATOR.translate_widget,
             language=language,
             parent=parent,
         )

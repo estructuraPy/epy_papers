@@ -80,14 +80,14 @@ def test_a_selected_journal_is_named_in_the_notice(qapp):
 def test_the_notice_is_in_spanish_when_the_language_is(qapp):
     from epy_papers._core import _i18n
 
-    _i18n.set_language("es")
+    _i18n.TRANSLATOR.set_language("es")
     try:
         dialog = _dialog(journal_name="Test Journal")
         assert "Se seleccion\u00f3 la revista Test Journal" in (
             dialog.journal_notice.text()
         )
     finally:
-        _i18n.set_language("en")
+        _i18n.TRANSLATOR.set_language("en")
 
 
 def test_activating_a_thumbnail_accepts_the_dialog(qapp):

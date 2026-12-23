@@ -46,8 +46,7 @@ class Paper:
         Non-blocking: every surveyed journal "recommends" rather than
         hard-fails, so this reports issues (abstract too long, missing
         bilingual abstract, missing highlights, blinding leaks, …) as a typed
-        :class:`ValidationResult`. The result is iterable and ``len``-able for
-        back-compatible use; ``result.messages()`` yields plain strings.
+        :class:`ValidationResult`. The result is iterable and ``len``-able.
         """
         prof = self.profile(journal_id)
         return validate(self.manuscript, prof, journal_id)

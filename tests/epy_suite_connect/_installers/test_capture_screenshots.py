@@ -36,13 +36,13 @@ def qapp() -> QApplication:
 
 @pytest.fixture(autouse=True)
 def _restore_language():
-    """``main()`` calls the real ``i18n.set_language("es")``; every other test.
+    """``main()`` calls the real ``set_language("es")``; every other test.
 
     file in the suite assumes English is the default, so this file always puts
     it back regardless of how the test finished.
     """
     yield
-    _i18n.set_language("en")
+    _i18n.TRANSLATOR.set_language("en")
 
 
 def test_pump_spins_the_event_loop_for_at_least_the_requested_time(

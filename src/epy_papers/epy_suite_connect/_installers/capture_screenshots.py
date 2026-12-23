@@ -54,9 +54,7 @@ from epy_papers._design._widgets.design_block_dialog import (
     DesignBlockDialog,  # noqa: E402
 )
 
-OUT = (
-    REPO_ROOT / "src" / "epy_papers" / "_config" / "_media"
-)
+OUT = REPO_ROOT / "src" / "epy_papers" / "_config" / "_media"
 
 # A compact manuscript that exercises the front matter, a citation, an
 # equation and a table so the editor screenshot shows representative
@@ -119,7 +117,7 @@ def capture_dialogs(app: QApplication, win: PaperWindow, suffix: str) -> None:
                 identity_id="corporate",
                 format_id=win._page_format,
                 journal_name=None,
-                language=i18n.current_language(),
+                language=i18n.TRANSLATOR.current_language(),
             ),
             (1040, 620),
         ),
@@ -183,7 +181,7 @@ def main() -> int:
     capture_language(app, win, "")
 
     print("Spanish:")
-    i18n.set_language("es")
+    i18n.TRANSLATOR.set_language("es")
     pump(app, 300)
     capture_language(app, win, "_es")
 

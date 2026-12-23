@@ -145,7 +145,7 @@ def test_an_absent_engine_says_it_is_an_add_on(
     monkeypatch.delenv(backends.ENV_DOCS_PYTHON, raising=False)
     source = tmp_path / "articulo.md"
     source.write_text("# T\n", encoding="utf-8")
-    with pytest.raises(docs_bridge.BridgeUnavailableError) as raised:
+    with pytest.raises(docs_bridge.BackendUnavailableError) as raised:
         docs_bridge.render_document(
             source_path=source,
             layout="corporate",
@@ -157,12 +157,6 @@ def test_an_absent_engine_says_it_is_an_add_on(
     message = str(raised.value)
     assert "commercial add-on" in message
     assert "anmingenieria.com" in message
-
-
-def test_one_condition_carries_one_name() -> None:
-    from epy_export import EngineUnavailableError
-
-    assert docs_bridge.BridgeUnavailableError is EngineUnavailableError
 
 
 def test_the_bridge_never_names_the_engine_itself() -> None:

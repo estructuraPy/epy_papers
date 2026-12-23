@@ -67,16 +67,16 @@ def _isolated_i18n_state(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_tr_is_the_identity_in_english():
     """English is the source language: tr() never looks at _ES."""
-    assert _i18n.tr("Save") == "Save"
-    assert _i18n.tr("some string not in the dict at all") == (
+    assert _i18n.TRANSLATOR.tr("Save") == "Save"
+    assert _i18n.TRANSLATOR.tr("some string not in the dict at all") == (
         "some string not in the dict at all"
     )
 
 
 def test_tr_returns_the_spanish_entry_once_switched():
     """The whole point of _ES: a known key comes back translated."""
-    _i18n.set_language("es")
-    assert _i18n.tr("Save") == "Guardar"
+    _i18n.TRANSLATOR.set_language("es")
+    assert _i18n.TRANSLATOR.tr("Save") == "Guardar"
 
 
 def test_tr_falls_back_to_english_for_an_unmapped_key():
@@ -86,8 +86,8 @@ def test_tr_falls_back_to_english_for_an_unmapped_key():
     languages must not turn every UNKNOWN string into a KeyError or an
     empty string.
     """
-    _i18n.set_language("es")
-    assert _i18n.tr("nobody translated this literal") == (
+    _i18n.TRANSLATOR.set_language("es")
+    assert _i18n.TRANSLATOR.tr("nobody translated this literal") == (
         "nobody translated this literal"
     )
 
@@ -100,8 +100,8 @@ def test_set_language_rejects_an_unknown_code():
     ``LANGUAGES`` recognizes, and every future retranslation would be a
     silent no-op (``_ES`` is keyed by English source strings only).
     """
-    _i18n.set_language("fr")
-    assert _i18n.current_language() == "en"
+    _i18n.TRANSLATOR.set_language("fr")
+    assert _i18n.TRANSLATOR.current_language() == "en"
 
 
 def test_set_language_is_a_noop_when_already_active():
@@ -111,19 +111,19 @@ def test_set_language_is_a_noop_when_already_active():
     twice on select would double-apply anything non-idempotent.
     """
     calls: list[str] = []
-    _i18n.on_language_changed(lambda: calls.append("fired"))
-    _i18n.set_language("en")  # already active
+    _i18n.TRANSLATOR.on_language_changed(lambda: calls.append("fired"))
+    _i18n.TRANSLATOR.set_language("en")  # already active
     assert calls == []
 
 
 def test_set_language_fires_every_registered_observer():
     """The mechanism PaperWindow relies on to relabel live, with no restart."""
     calls: list[str] = []
-    _i18n.on_language_changed(lambda: calls.append("a"))
-    _i18n.on_language_changed(lambda: calls.append("b"))
-    _i18n.set_language("es")
+    _i18n.TRANSLATOR.on_language_changed(lambda: calls.append("a"))
+    _i18n.TRANSLATOR.on_language_changed(lambda: calls.append("b"))
+    _i18n.TRANSLATOR.set_language("es")
     assert calls == ["a", "b"]
-    assert _i18n.current_language() == "es"
+    assert _i18n.TRANSLATOR.current_language() == "es"
 
 
 def test_translate_widget_is_a_noop_in_english(qapp):
@@ -132,7 +132,7 @@ def test_translate_widget_is_a_noop_in_english(qapp):
     translated: list[str] = []
     # A translate that ran here would call setText; watch for that.
     label.setText = lambda *_a, **_k: translated.append("called")  # type: ignore[method-assign]
-    _i18n.translate_widget(label)
+    _i18n.TRANSLATOR.translate_widget(label)
     assert translated == []
 
 
@@ -142,7 +142,7 @@ def test_translate_widget_relabels_every_supported_child(qapp):
     ``Save`` / ``OK`` / ``Cancel`` are real ``_ES`` keys, so this is a
     genuine translation, not a check that some setter merely got called.
     """
-    _i18n.set_language("es")
+    _i18n.TRANSLATOR.set_language("es")
     root = QWidget()
     root.setWindowTitle("Save")
     label = QLabel("OK", root)
@@ -153,7 +153,7 @@ def test_translate_widget_relabels_every_supported_child(qapp):
     area = QPlainTextEdit(root)
     area.setPlaceholderText("Cancel")
 
-    _i18n.translate_widget(root)
+    _i18n.TRANSLATOR.translate_widget(root)
 
     assert root.windowTitle() == "Guardar"
     assert label.text() == "Aceptar"
@@ -172,14 +172,14 @@ def test_translate_widget_leaves_untranslated_text_and_empty_fields_alone(
     reader's own text (e.g. a typed journal name) would corrupt it; both
     must pass through unchanged.
     """
-    _i18n.set_language("es")
+    _i18n.TRANSLATOR.set_language("es")
     root = QWidget()
     root.setWindowTitle("")  # falsy: must be skipped, not translated to ""
     label = QLabel("My Custom Journal Name", root)
     line = QLineEdit(root)
     line.setPlaceholderText("")
 
-    _i18n.translate_widget(root)
+    _i18n.TRANSLATOR.translate_widget(root)
 
     assert root.windowTitle() == ""
     assert label.text() == "My Custom Journal Name"
@@ -247,9 +247,7 @@ ALLOWED: dict[str, str] = {
 _FSTRING = "an f-string in a visible position; use tr('...{x}')"
 
 
-_FILE_FILTER = re.compile(
-    r"^[^()]+ \(\*\.[A-Za-z0-9]+( \*\.[A-Za-z0-9]+)*\)$"
-)
+_FILE_FILTER = re.compile(r"^[^()]+ \(\*\.[A-Za-z0-9]+( \*\.[A-Za-z0-9]+)*\)$")
 
 
 def _is_prose(text: str) -> bool:
@@ -407,10 +405,10 @@ def test_the_prose_filter_can_tell_text_from_a_token() -> None:
 )
 def test_translate_widget_skips_every_blank_child_kind(qapp, build):
     """A blank label, button, group title or placeholder stays blank."""
-    _i18n.set_language("es")
+    _i18n.TRANSLATOR.set_language("es")
     root = QWidget()
     child = build(root)
-    _i18n.translate_widget(root)
+    _i18n.TRANSLATOR.translate_widget(root)
     assert not getattr(child, "text", lambda: "")()
     assert not getattr(child, "title", lambda: "")()
     assert not getattr(child, "placeholderText", lambda: "")()
@@ -471,4 +469,3 @@ def test_spanish_templates_have_no_unaccented_forms() -> None:
         if (bad := _orthography_offenders(entry.read_text(encoding="utf-8")))
     }
     assert offenders == {}
-

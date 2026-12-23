@@ -8,7 +8,7 @@ pipeline.
 Public API:
 
 * :data:`THEMES` — ``dict[id, Theme]`` keyed by ``layout_name``.
-* :data:`DEFAULT_THEME_ID` — fallback theme used on first launch.
+* :data:`DEFAULT_IDENTITY` — fallback theme used on first launch.
 * :func:`get` — look up a theme by id with a safe fallback.
 * :func:`apply_palette` — repaint the Qt application using a theme.
 * :func:`qss_for` — build a Qt stylesheet for a theme so widgets
@@ -36,11 +36,9 @@ from epy_papers.epy_suite_connect._adapters.docs_bridge import (
     applicable_page_formats,
 )
 
-DEFAULT_THEME_ID = DEFAULT_IDENTITY
-
 THEMES: dict[str, Theme] = load_all_themes()
 
-ACTIVE_THEME_ID = DEFAULT_THEME_ID
+ACTIVE_THEME_ID = DEFAULT_IDENTITY
 """The theme whose document CSS the live preview should use."""
 
 
@@ -90,13 +88,13 @@ class NoThemesError(LookupError):
 def get(theme_id: str | None) -> Theme:
     """Return the theme for ``theme_id`` with a safe fallback.
 
-    The fallback order is: requested id → :data:`DEFAULT_THEME_ID` →
+    The fallback order is: requested id → :data:`DEFAULT_IDENTITY` →
     any registered theme.
 
     Raises:
         NoThemesError: When no theme is registered at all.
     """
-    chosen = pick_theme(THEMES, theme_id, DEFAULT_THEME_ID)
+    chosen = pick_theme(THEMES, theme_id, DEFAULT_IDENTITY)
     if chosen is None:
         raise NoThemesError(
             "no theme is registered: ePy Docs published no identity"
@@ -107,7 +105,6 @@ def get(theme_id: str | None) -> Theme:
 __all__ = [
     "ACTIVE_FORMAT_ID",
     "ACTIVE_THEME_ID",
-    "DEFAULT_THEME_ID",
     "THEMES",
     "NoThemesError",
     "Theme",

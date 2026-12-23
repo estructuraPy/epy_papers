@@ -7,13 +7,19 @@ from epy_export.epy_suite_connect import ThemeError
 
 from epy_papers._core import _epyson as epyson
 from epy_papers._core import _themes as themes
+from epy_papers._core._diagrams import DEFAULT_IDENTITY
 from epy_papers._core._theme_store import PapersThemeStore
 from epy_papers.epy_suite_connect._adapters import docs_bridge
 
 _COLOURS = {
-    "primary": "#00217e", "accent": "#0969da", "surface": "#ffffff",
-    "surface_alt": "#f5f5f5", "text": "#1a1a1a", "muted": "#606060",
-    "border": "#c8c8c8", "on_primary": "#ffffff",
+    "primary": "#00217e",
+    "accent": "#0969da",
+    "surface": "#ffffff",
+    "surface_alt": "#f5f5f5",
+    "text": "#1a1a1a",
+    "muted": "#606060",
+    "border": "#c8c8c8",
+    "on_primary": "#ffffff",
 }
 
 
@@ -33,14 +39,18 @@ def _first() -> str:
 
 def _save(store, name="Mine", **blocks):
     return store.save(
-        name, _COLOURS, theme_id=None, document_layout=_first(),
-        typography=blocks.get("typography"), callouts=blocks.get("callouts"),
+        name,
+        _COLOURS,
+        theme_id=None,
+        document_layout=_first(),
+        typography=blocks.get("typography"),
+        callouts=blocks.get("callouts"),
     )
 
 
 def test_the_store_offers_the_identities_of_the_owner(store):
     assert store.ids() == docs_bridge.list_layouts()
-    assert store.fallback_id() == themes.DEFAULT_THEME_ID
+    assert store.fallback_id() == DEFAULT_IDENTITY
     assert store.custom_ids() == []
 
 
@@ -76,9 +86,7 @@ def test_the_blocks_of_a_theme_are_stored(store):
         "fonts": {"text": "Georgia", "code": "Consolas"},
         "scales": {
             role: {"size": 12.0, "weight": 400}
-            for role in (
-                "h1", "h2", "h3", "h4", "h5", "h6", "text", "caption"
-            )
+            for role in ("h1", "h2", "h3", "h4", "h5", "h6", "text", "caption")
         },
     }
     callouts = {
@@ -96,8 +104,12 @@ def test_the_blocks_of_a_theme_are_stored(store):
 def test_a_refused_save_raises_by_name_and_changes_nothing(store):
     with pytest.raises(ThemeError, match="identity"):
         store.save(
-            _first(), _COLOURS, theme_id=None, document_layout=_first(),
-            typography=None, callouts=None,
+            _first(),
+            _COLOURS,
+            theme_id=None,
+            document_layout=_first(),
+            typography=None,
+            callouts=None,
         )
     assert store.custom_ids() == []
 

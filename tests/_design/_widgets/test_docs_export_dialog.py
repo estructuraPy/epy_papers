@@ -91,7 +91,9 @@ def test_it_speaks_this_application_language(
 
     seen: list[str] = []
     monkeypatch.setattr(
-        i18n, "translate_widget", lambda root: seen.append("translated")
+        i18n.TRANSLATOR,
+        "translate_widget",
+        lambda root: seen.append("translated"),
     )
     source = tmp_path / "articulo.md"
     source.write_text("# T\n", encoding="utf-8")
@@ -112,8 +114,12 @@ def test_the_worker_reaches_this_application_bridge(
         docs_bridge, "render_document", lambda **kw: seen.update(kw)
     )
     ded._RenderWorker(
-        tmp_path / "articulo.md", "academic", "paper", tmp_path / "out",
-        True, False,
+        tmp_path / "articulo.md",
+        "academic",
+        "paper",
+        tmp_path / "out",
+        True,
+        False,
     ).run()
     assert seen["layout"] == "academic"
     assert seen["document_type"] == "paper"

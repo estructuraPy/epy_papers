@@ -5,6 +5,7 @@ import tarfile
 from pathlib import Path
 
 import pytest
+from epy_export.epy_suite_connect import debian_package
 
 from epy_papers.epy_suite_connect._installers import build_deb as bd
 
@@ -63,32 +64,32 @@ def test_read_pyproject_version_is_0_0_0_when_everything_fails(
 
 
 def test_ar_header_is_exactly_60_bytes_and_ends_with_the_magic():
-    header = bd._ar_header("control.tar.gz", 1234)
+    header = debian_package.ar_header("control.tar.gz", 1234)
     assert len(header) == 60
     assert header.endswith(b"\x60\n")
     assert header.startswith(b"control.tar.gz")
 
 
 def test_ar_header_encodes_size_and_mode():
-    header = bd._ar_header("x", 42, mode=0o100755)
+    header = debian_package.ar_header("x", 42, mode=0o100755)
     text = header.decode("ascii")
     assert "42" in text
     assert "100755" in text
 
 
 def test_ar_pad_leaves_even_length_data_untouched():
-    assert bd._ar_pad(b"1234") == b"1234"
+    assert debian_package.ar_pad(b"1234") == b"1234"
 
 
 def test_ar_pad_appends_a_newline_to_odd_length_data():
-    assert bd._ar_pad(b"123") == b"123\n"
+    assert debian_package.ar_pad(b"123") == b"123\n"
 
 
 def test_write_ar_round_trips_through_verify_deb(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ):
     path = tmp_path / "test.deb"
-    bd._write_ar(
+    debian_package.write_ar(
         path,
         [
             ("debian-binary", b"2.0\n"),
@@ -97,7 +98,7 @@ def test_write_ar_round_trips_through_verify_deb(
         ],
     )
     raw = path.read_bytes()
-    assert raw.startswith(bd.AR_MAGIC)
+    assert raw.startswith(debian_package.AR_MAGIC)
 
     bd._verify_deb(path)
     out = capsys.readouterr().out
@@ -117,7 +118,7 @@ def test_verify_deb_rejects_a_bad_magic(tmp_path: Path):
 def test_verify_deb_rejects_a_truncated_header(tmp_path: Path):
     path = tmp_path / "truncated.deb"
     # Valid magic, then a header cut short (< 60 bytes) with nothing after.
-    path.write_bytes(bd.AR_MAGIC + b"debian-binary   0" * 3)
+    path.write_bytes(debian_package.AR_MAGIC + b"debian-binary   0" * 3)
     with pytest.raises(ValueError, match="Truncated ar header"):
         bd._verify_deb(path)
 
@@ -125,7 +126,9 @@ def test_verify_deb_rejects_a_truncated_header(tmp_path: Path):
 def test_tar_add_data_writes_the_exact_bytes():
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tf:
-        bd._tar_add_data(tf, "./hello.txt", b"hello world", mode=0o644)
+        debian_package.tar_add_data(
+            tf, "./hello.txt", b"hello world", mode=0o644
+        )
     buf.seek(0)
     with tarfile.open(fileobj=buf, mode="r:gz") as tf:
         member = tf.getmember("./hello.txt")
@@ -138,7 +141,7 @@ def test_tar_add_data_writes_the_exact_bytes():
 def test_tar_add_dir_creates_a_directory_entry():
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tf:
-        bd._tar_add_dir(tf, "./usr/bin")
+        debian_package.tar_add_dir(tf, "./usr/bin")
     buf.seek(0)
     with tarfile.open(fileobj=buf, mode="r:gz") as tf:
         member = tf.getmember("./usr/bin")

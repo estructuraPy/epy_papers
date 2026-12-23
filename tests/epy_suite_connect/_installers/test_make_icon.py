@@ -4,6 +4,7 @@ import shutil
 from pathlib import Path
 
 import pytest
+from epy_export.epy_suite_connect import icon_writer
 from PIL import Image
 
 from epy_papers.epy_suite_connect._installers import make_icon as mi
@@ -19,7 +20,7 @@ def test_letterbox_produces_a_square_transparent_canvas(tmp_path: Path):
     src_path = tmp_path / "src.png"
     _make_source_png(src_path, (300, 100))
     src = Image.open(src_path).convert("RGBA")
-    frame = mi._letterbox(src, 64)
+    frame = icon_writer.letterbox(src, 64)
     assert frame.size == (64, 64)
     assert frame.mode == "RGBA"
     # A corner must be fully transparent: a wide source letterboxed into a
@@ -33,16 +34,18 @@ def test_letterbox_centers_the_scaled_source():
     # A square source at exactly the target size should fill it edge to
     # edge (no visible letterbox), i.e. the corner keeps the source color.
     src = Image.new("RGBA", (64, 64), (10, 20, 30, 255))
-    frame = mi._letterbox(src, 64)
+    frame = icon_writer.letterbox(src, 64)
     assert frame.getpixel((0, 0)) == (10, 20, 30, 255)
 
 
 def test_write_ico_then_verify_ico_reports_every_size(tmp_path: Path):
-    frames = [Image.new("RGBA", (s, s), (1, 2, 3, 255)) for s in mi.SIZES]
+    frames = [
+        Image.new("RGBA", (s, s), (1, 2, 3, 255)) for s in icon_writer.SIZES
+    ]
     ico_path = tmp_path / "out.ico"
-    mi._write_ico(frames, ico_path)
+    icon_writer.write_ico(frames, ico_path)
     assert ico_path.exists()
-    assert mi._verify_ico(ico_path) == len(mi.SIZES)
+    assert icon_writer.verify_ico(ico_path) == len(icon_writer.SIZES)
 
 
 def test_generate_raises_systemexit_when_the_source_png_is_missing(
@@ -70,7 +73,7 @@ def test_generate_writes_a_multi_size_ico(
 
     ico_path = src_dir / "epy_papers.ico"
     assert ico_path.exists()
-    assert mi._verify_ico(ico_path) == len(mi.SIZES)
+    assert icon_writer.verify_ico(ico_path) == len(icon_writer.SIZES)
     out = capsys.readouterr().out
     assert "ICO ->" in out
 

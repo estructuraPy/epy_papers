@@ -15,6 +15,6 @@ __all__ = ["DesignBlockDialog"]
 class DesignBlockDialog(_DesignBlockDialog):
     """Pick a design block from a grid of schematic previews."""
 
-    i18n = i18n
+    i18n = i18n.TRANSLATOR
     blocks = DESIGN_BLOCKS
     labels = DESIGN_BLOCK_LABELS

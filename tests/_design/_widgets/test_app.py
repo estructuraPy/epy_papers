@@ -71,8 +71,10 @@ def _no_modals(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
             app_module.QMessageBox,
             name,
             staticmethod(
-                lambda *args, _n=name, **_k: seen.append((_n, str(args[2])))
-                or QMessageBox.StandardButton.Ok
+                lambda *args, _n=name, **_k: (
+                    seen.append((_n, str(args[2])))
+                    or QMessageBox.StandardButton.Ok
+                )
             ),
         )
     return seen
@@ -157,7 +159,7 @@ def test_a_saved_non_english_language_is_restored_on_launch(
     store["language"] = "es"
     win = app_module.PaperWindow()
     try:
-        assert _i18n.current_language() == "es"
+        assert _i18n.TRANSLATOR.current_language() == "es"
         assert win.lang_actions["es"].isChecked()
     finally:
         any_win: Any = win
@@ -385,9 +387,7 @@ def test_new_journal_reports_a_write_failure(
         "add_journal",
         lambda *_a, **_k: (_ for _ in ()).throw(OSError("disk full")),
     )
-    _mock_new_journal_exec(
-        monkeypatch, accept=True, jid="x", name="X Journal"
-    )
+    _mock_new_journal_exec(monkeypatch, accept=True, jid="x", name="X Journal")
     window._new_journal()
     assert any("disk full" in text for _kind, text in seen)
 
@@ -488,9 +488,7 @@ def test_open_appearance_gallery_accepted_applies_identity_and_format(
     monkeypatch.setattr(
         AppearanceDialog, "identity_id", lambda self: "academic"
     )
-    monkeypatch.setattr(
-        AppearanceDialog, "format_id", lambda self: "magazine"
-    )
+    monkeypatch.setattr(AppearanceDialog, "format_id", lambda self: "magazine")
     window._open_appearance_gallery()
     assert window._current_theme.id == "academic"
     assert window._page_format == "magazine"
@@ -570,9 +568,11 @@ def test_a_custom_theme_opens_the_gallery_on_the_first_identity(
         return QDialog.DialogCode.Rejected
 
     monkeypatch.setattr(
-        window, "_current_theme", app_module._themes.Theme(
+        window,
+        "_current_theme",
+        app_module._themes.Theme(
             id="mine", display_name="Mine", qt_palette={}, css_vars={}
-        )
+        ),
     )
     monkeypatch.setattr(AppearanceDialog, "exec", record)
     window._open_appearance_gallery()
@@ -643,14 +643,14 @@ def test_retranslate_ui_relabels_captured_actions_and_menus(
         _i18n.TRANSLATOR, "observers", [window._retranslate_ui]
     )
     try:
-        _i18n.set_language("es")
+        _i18n.TRANSLATOR.set_language("es")
         assert window.act_save.text() == "Guardar"
         assert window.file_menu.title() == "&Archivo"
         assert window._journal_label.text().startswith("Revista:")
         assert window._validate_btn.text() == "Validar"
         assert window.lang_actions["es"].isChecked()
     finally:
-        _i18n.set_language("en")
+        _i18n.TRANSLATOR.set_language("en")
 
 
 def test_set_language_persists_and_switches_live(
@@ -662,7 +662,7 @@ def test_set_language_persists_and_switches_live(
     monkeypatch.setattr(_i18n.TRANSLATOR, "observers", [])
     window._set_language("es")
     assert store["language"] == "es"
-    assert _i18n.current_language() == "es"
+    assert _i18n.TRANSLATOR.current_language() == "es"
 
 
 def test_on_active_tab_is_a_noop_with_no_current_tab(
@@ -1081,9 +1081,7 @@ def test_open_dialog_starts_in_the_current_tabs_directory(
         seen_start.append(start)
         return [], ""
 
-    monkeypatch.setattr(
-        app_module.QFileDialog, "getOpenFileNames", _fake_open
-    )
+    monkeypatch.setattr(app_module.QFileDialog, "getOpenFileNames", _fake_open)
     window._open_dialog()
     assert seen_start == [str(tmp_path)]
 
@@ -1468,9 +1466,7 @@ def test_the_guide_walks_the_manuscript_steps(window, monkeypatch) -> None:
     monkeypatch.setattr(
         window, "_run_validation", lambda: calls.append("review")
     )
-    monkeypatch.setattr(
-        window, "_export_pdf", lambda: calls.append("export")
-    )
+    monkeypatch.setattr(window, "_export_pdf", lambda: calls.append("export"))
     assert window.guide.step_names() == [
         "Document",
         "Write",
@@ -1515,7 +1511,7 @@ def test_demo_paper_path_materializes_the_bundled_demo(
     from epy_papers._core import _i18n as i18n
 
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
-    monkeypatch.setattr(i18n, "current_language", lambda: language)
+    monkeypatch.setattr(i18n.TRANSLATOR, "current_language", lambda: language)
     path = app_module.demo_paper_path()
     expected = tmp_path / "ePy Suite" / "demo" / "epy_papers" / name
     assert path == expected
@@ -1549,6 +1545,7 @@ def test_open_demo_project_warns_when_the_demo_is_unavailable(
     window, monkeypatch: pytest.MonkeyPatch
 ):
     """A missing demo warns and adds no tab."""
+
     def _unavailable():
         raise FileNotFoundError("gone")
 
@@ -1606,7 +1603,7 @@ def test_set_language_updates_an_installed_header(
     kind, title, subtitle = header.calls[1]
     assert kind == "texts"
     assert title == "ePy Papers"
-    assert subtitle == _i18n.tr(
+    assert subtitle == _i18n.TRANSLATOR.tr(
         "Journal manuscripts from one source."
     )
 
@@ -1632,14 +1629,10 @@ def test_build_assistant_does_nothing_when_unavailable(
     window, monkeypatch: pytest.MonkeyPatch
 ):
     """No epy_draft panel means no dock and no panel construction."""
-    from epy_papers.epy_suite_connect._studio_hooks import (
-        assistant as assistant_mod,
-    )
-
-    monkeypatch.setattr(assistant_mod, "available", lambda: False)
+    monkeypatch.setattr(app_module, "assistant_available", lambda: False)
     monkeypatch.setattr(
-        assistant_mod,
-        "create_panel",
+        app_module,
+        "create_assistant_panel",
         lambda **kwargs: pytest.fail("create_panel must not be reached"),
     )
     window._build_assistant()  # must return before building the dock
@@ -1649,15 +1642,12 @@ def test_build_assistant_lets_a_panel_construction_error_surface(
     window, monkeypatch: pytest.MonkeyPatch
 ):
     """A broken panel constructor is reported, never silently skipped."""
-    from epy_papers.epy_suite_connect._studio_hooks import (
-        assistant as assistant_mod,
-    )
 
     def _broken_panel(**kwargs):
         raise RuntimeError("assistant exploded")
 
-    monkeypatch.setattr(assistant_mod, "available", lambda: True)
-    monkeypatch.setattr(assistant_mod, "create_panel", _broken_panel)
+    monkeypatch.setattr(app_module, "assistant_available", lambda: True)
+    monkeypatch.setattr(app_module, "create_assistant_panel", _broken_panel)
     with pytest.raises(RuntimeError, match="assistant exploded"):
         window._build_assistant()
 
@@ -1676,13 +1666,11 @@ def test_assistant_context_is_empty_without_a_tab(
         "title": "",
         "document": "",
         "selection": "",
-        "language": _i18n.current_language(),
+        "language": _i18n.TRANSLATOR.current_language(),
     }
 
 
-def test_assistant_context_reports_the_active_document(
-    window, tmp_path: Path
-):
+def test_assistant_context_reports_the_active_document(window, tmp_path: Path):
     """The context carries the title, text, selection and path of the tab."""
     doc = tmp_path / "paper.md"
     doc.write_text("Hello world\n", encoding="utf-8")
@@ -1704,7 +1692,7 @@ def test_assistant_context_carries_the_declared_guide(window, monkeypatch):
     from epy_papers._core import _i18n
     from epy_papers._design._widgets import app as _app
 
-    monkeypatch.setattr(_i18n, "tr", lambda text: text)
+    monkeypatch.setattr(_i18n.TRANSLATOR, "tr", lambda text: text)
     context = window._assistant_context()
     assert context["steps"] == list(_app._GUIDE_STEPS)  # noqa: SLF001
     assert context["stages"] == list(_app._GUIDE_STAGES)  # noqa: SLF001
@@ -1819,7 +1807,8 @@ def test_the_theme_menu_lists_no_radio_for_the_identities(window):
 
 def test_choosing_a_theme_through_the_controller_applies_it(window):
     target = next(
-        i for i in window.theme_controller.store.ids()
+        i
+        for i in window.theme_controller.store.ids()
         if i != window._current_theme.id
     )
     window.theme_controller.apply(target)
@@ -1865,9 +1854,7 @@ def test_a_cancelled_editor_saves_nothing(window, user_dir):
     assert window._current_theme.id == before
 
 
-def test_a_save_that_cannot_be_written_is_shown(
-    window, user_dir, monkeypatch
-):
+def test_a_save_that_cannot_be_written_is_shown(window, user_dir, monkeypatch):
     from epy_export.epy_suite_connect import ThemeEditorDialog
 
     from epy_papers._core import _themes as themes
@@ -1895,8 +1882,12 @@ def test_a_custom_theme_is_edited_in_place(window, user_dir):
     store = window.theme_controller.store
     first = next(iter(themes.THEMES))
     store.save(
-        "Mine", store.palette(first), theme_id=None, document_layout=first,
-        typography=None, callouts=None,
+        "Mine",
+        store.palette(first),
+        theme_id=None,
+        document_layout=first,
+        typography=None,
+        callouts=None,
     )
     editor = _accepting_editor("Mine Renamed")
     with patch.object(ThemeEditorDialog, "exec", editor):
@@ -1912,8 +1903,12 @@ def test_a_custom_theme_is_deleted_only_when_confirmed(window, user_dir):
     store = window.theme_controller.store
     first = next(iter(themes.THEMES))
     store.save(
-        "Gone", store.palette(first), theme_id=None, document_layout=first,
-        typography=None, callouts=None,
+        "Gone",
+        store.palette(first),
+        theme_id=None,
+        document_layout=first,
+        typography=None,
+        callouts=None,
     )
     with patch.object(
         QMessageBox, "question", return_value=QMessageBox.StandardButton.No
@@ -2671,7 +2666,7 @@ def test_the_worker_callable_never_touches_a_widget(
 
 
 def test_the_worker_returns_the_exception_it_caught(
-    window_2: app_module.PaperWindow
+    window_2: app_module.PaperWindow,
 ) -> None:
     # CONTROL: a helper that swallowed the failure would make every
     # test above pass while every export reported success.
@@ -2685,6 +2680,7 @@ def test_the_worker_returns_the_exception_it_caught(
 
 def test_available_journals_nonempty():
     from epy_papers import available_journals
+
     journals = available_journals()
     assert len(journals) > 0
     for jid, jname in journals:
@@ -2694,6 +2690,7 @@ def test_available_journals_nonempty():
 
 def test_split_front_matter_round_trip():
     from epy_papers._core._authoring import split_front_matter
+
     source = "---\ntitle: Test\n---\n\n# Body\n"
     fm, body = split_front_matter(source)
     assert "title" in fm
@@ -2702,6 +2699,7 @@ def test_split_front_matter_round_trip():
 
 def test_split_front_matter_no_fm():
     from epy_papers._core._authoring import split_front_matter
+
     source = "# Just a body\n"
     fm, body = split_front_matter(source)
     assert fm == ""
@@ -2710,12 +2708,11 @@ def test_split_front_matter_no_fm():
 
 def test_paper_validate_returns_result():
     from epy_papers import Paper, available_journals
+
     journals = available_journals()
     assert journals
     jid = journals[0][0]
-    source = (
-        "---\ntitle: Test\nauthors:\n  - name: A. Author\n---\n# Intro\n"
-    )
+    source = "---\ntitle: Test\nauthors:\n  - name: A. Author\n---\n# Intro\n"
     paper = Paper(source)
     result = paper.validate(jid)
     warnings = list(result)
@@ -2724,10 +2721,9 @@ def test_paper_validate_returns_result():
 
 def test_paper_from_file(tmp_path):
     from epy_papers import Paper
+
     md = tmp_path / "paper.md"
-    md.write_text(
-        "---\ntitle: Test\n---\n# Body\n", encoding="utf-8"
-    )
+    md.write_text("---\ntitle: Test\n---\n# Body\n", encoding="utf-8")
     paper = Paper.from_file(md)
     # Access title through the manuscript object
     t = paper.manuscript.title
@@ -2742,6 +2738,7 @@ def test_paper_from_file(tmp_path):
 
 def test_journal_profile_has_name():
     from epy_papers import available_journals, journal_profile
+
     journals = available_journals()
     jid = journals[0][0]
     profile = journal_profile(jid)
@@ -2759,12 +2756,14 @@ def test_welcome_md_parseable():
     fails here now instead of quietly disabling this test.
     """
     import importlib.resources
+
     text = (
         importlib.resources.files("epy_papers._config._templates")
         .joinpath("welcome.md")
         .read_text(encoding="utf-8")
     )
     from epy_papers import Paper
+
     paper = Paper(text)
     assert paper.manuscript.title.get("en") == "epy_papers User Manual"
     assert paper.manuscript.title.get("es") == "Manual de usuario epy_papers"
@@ -2780,16 +2779,20 @@ def window_3(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     from epy_papers._design._widgets import app as app_module
 
     monkeypatch.setattr(
-        app_module, "QSettings",
-        lambda *_a, **_k: QSettings(str(tmp_path / "s.ini"),
-                                    QSettings.Format.IniFormat))
+        app_module,
+        "QSettings",
+        lambda *_a, **_k: QSettings(
+            str(tmp_path / "s.ini"), QSettings.Format.IniFormat
+        ),
+    )
     built = app_module.PaperWindow()
     # Accept the close unconditionally. A test that marks a tab dirty would
     # otherwise hit the window_3's "save changes?" prompt during teardown --
     # a modal dialog with nobody to answer it, which hangs the run. Measured:
     # both dirty-tab tests below hung until this was added.
-    monkeypatch.setattr(type(built), "closeEvent",
-                        lambda self, event: event.accept())
+    monkeypatch.setattr(
+        type(built), "closeEvent", lambda self, event: event.accept()
+    )
     yield built
     built.close()
 
@@ -2802,7 +2805,8 @@ class TestTheDebouncedRender:
     """
 
     def test_the_tick_forwards_to_a_render_that_preserves_position(
-            self, window_3, monkeypatch):
+        self, window_3, monkeypatch
+    ):
         tab = window_3._current_tab()
         assert tab is not None
 
@@ -2829,8 +2833,9 @@ class TestAutosaveOnACleanBuffer:
     """
 
     @staticmethod
-    def _armed(window_3, monkeypatch, *, dirty: bool,
-               save_succeeds: bool = False):
+    def _armed(
+        window_3, monkeypatch, *, dirty: bool, save_succeeds: bool = False
+    ):
         """Autosave is OFF by default, so an unarmed test returns early.
 
         at the very first guard and proves nothing about the rest.
@@ -2877,7 +2882,8 @@ class TestAutosaveOnACleanBuffer:
         assert saved == [True]
 
     def test_autosave_switched_off_writes_nothing_however_dirty(
-            self, window_3, monkeypatch):
+        self, window_3, monkeypatch
+    ):
         """And the guard that hid this line in the first place."""
         _tab, saved = self._armed(window_3, monkeypatch, dirty=True)
         window_3.act_autosave.setChecked(False)
@@ -2989,7 +2995,8 @@ def test_an_unsaved_manuscript_is_asked_about_before_anything_opens(
     from epy_papers._design._widgets import docs_export_dialog as ded
 
     monkeypatch.setattr(
-        ded.DocsExportDialog, "exec",
+        ded.DocsExportDialog,
+        "exec",
         lambda self: opened.append("opened") or QDialog.DialogCode.Rejected,
     )
     window_4._export_via_docs()
@@ -3011,7 +3018,8 @@ def test_the_render_runs_off_the_interface_thread(
     window_4.tabs.setCurrentWidget(tab)
 
     monkeypatch.setattr(
-        ded.DocsExportDialog, "exec",
+        ded.DocsExportDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
     started: list[str] = []
@@ -3260,12 +3268,12 @@ def test_a_stale_saved_theme_is_announced_and_replaced_visibly(
     from epy_papers._core import _i18n
 
     seen = _no_modals(monkeypatch)
-    previous = _i18n.current_language()
-    _i18n.set_language(language)
+    previous = _i18n.TRANSLATOR.current_language()
+    _i18n.TRANSLATOR.set_language(language)
     try:
         window._apply_theme("ghost-theme", persist=False)
     finally:
-        _i18n.set_language(previous)
+        _i18n.TRANSLATOR.set_language(previous)
     assert len(seen) == 1
     kind, text = seen[0]
     assert kind == "information"
@@ -3297,7 +3305,7 @@ def test_insert_diagram_in_spanish_is_labelled_in_spanish(
     monkeypatch.setattr(
         _i18n.TRANSLATOR, "observers", [window._retranslate_ui]
     )
-    _i18n.set_language("es")
+    _i18n.TRANSLATOR.set_language("es")
     assert window.act_insert_diagram.text() == "Insertar diagrama…"
 
 

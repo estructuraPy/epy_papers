@@ -24,7 +24,7 @@ from typing import Any
 
 from epy_export.epy_suite_connect import (
     DOCUMENT_TYPES,
-    EngineUnavailableError,
+    BackendUnavailableError,
     RenderOptions,
     appearances,
     format_ids,
@@ -45,11 +45,6 @@ IDENTITY_DOOR = "epy_docs.epy_suite_connect"
 
 DEFAULT_PAGE_FORMAT = "report"
 """Id of the ordinary page, as the page-format gallery lists it."""
-
-# One condition, one name, matching the rest of the family: a caller
-# cannot know which of two unrelated exception types to catch, so it
-# catches one and the other escapes into a dialog unhandled.
-BridgeUnavailableError = EngineUnavailableError
 
 
 def epy_docs_available() -> bool:
@@ -116,7 +111,7 @@ def load_identity(layout_id: str) -> LayoutIdentity:
         The identity, with every font role resolved to catalogue files.
 
     Raises:
-        BridgeUnavailableError: Naming what is missing, when ePy Docs
+        BackendUnavailableError: Naming what is missing, when ePy Docs
             cannot be reached.
     """
     door = load_backend(
@@ -137,7 +132,7 @@ def docs_asset(asset_id: str) -> Path:
         The absolute path of the file.
 
     Raises:
-        BridgeUnavailableError: Naming what is missing, when ePy Docs
+        BackendUnavailableError: Naming what is missing, when ePy Docs
             cannot be reached.
     """
     door = load_backend(IDENTITY_DOOR, why=f"resolve the asset {asset_id!r}")
@@ -194,7 +189,7 @@ def render_document(
         Quarto is missing, so its own answer is not evidence.
 
     Raises:
-        BridgeUnavailableError: When the engine cannot be reached.
+        BackendUnavailableError: When the engine cannot be reached.
         RenderFailedError: When it ran and produced nothing sound.
         ValueError: When no format was asked for, or the layout or the
             document kind is not one the family publishes.
@@ -216,7 +211,7 @@ def render_document(
         # right for a caller ("install it, or choose another engine")
         # and wrong for a reader: this engine is not something you
         # install, it is something you buy.
-        raise BridgeUnavailableError(
+        raise BackendUnavailableError(
             "ePy Docs is not available on this machine. It is a "
             "commercial add-on by ANM Ingenieria: "
             "https://www.anmingenieria.com/"

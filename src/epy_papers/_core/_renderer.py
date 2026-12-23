@@ -215,7 +215,12 @@ class Renderer:
     def _has_line_numbers(self) -> bool:
         """Whether the profile asks for numbered manuscript lines."""
         return str(self.profile.get("line_numbers", "off")).lower() not in (
-            "off", "", "false", "no", "none", "0"
+            "off",
+            "",
+            "false",
+            "no",
+            "none",
+            "0",
         )
 
     # -- outputs --------------------------------------------------------
@@ -227,9 +232,7 @@ class Renderer:
             if self._has_line_numbers()
             else "submission.docx"
         )
-        ref = self._asset(
-            "epy_papers._config._templates", ref_name
-        )
+        ref = self._asset("epy_papers._config._templates", ref_name)
         if ref is None and self._has_line_numbers():
             # Fall back to the plain reference if the line-numbered variant
             # is not bundled; line numbers are then dropped for this draft.
@@ -248,7 +251,9 @@ class Renderer:
         with tempfile.TemporaryDirectory(prefix="epy_papers_diag_") as tmp:
             markdown_to_docx(
                 expand_images(
-                    self._doc.markdown, i18n.current_language(), Path(tmp)
+                    self._doc.markdown,
+                    i18n.TRANSLATOR.current_language(),
+                    Path(tmp),
                 ),
                 out,
                 base_dir=self.ms.base_dir or out.parent,
@@ -281,7 +286,9 @@ class Renderer:
     def _latex_body(self, out_dir: Path, folder: Path) -> str:
         """Convert the manuscript to a LaTeX body; drawings go in a folder."""
         return markdown_to_latex(
-            expand_images(self._doc.markdown, i18n.current_language(), folder),
+            expand_images(
+                self._doc.markdown, i18n.TRANSLATOR.current_language(), folder
+            ),
             base_dir=self.ms.base_dir or out_dir,
             **self._citation_options(out_dir),
         )
@@ -296,7 +303,7 @@ class Renderer:
         preview.
         """
         return markdown_to_html(
-            expand(self._doc.markdown, i18n.current_language()),
+            expand(self._doc.markdown, i18n.TRANSLATOR.current_language()),
             section_divs=False,
             number_sections=True,
             **self._citation_options(),
@@ -326,7 +333,7 @@ class Renderer:
         images embedded, so the file renders offline without scripts.
         """
         fragment = markdown_to_html(
-            expand(self._doc.markdown, i18n.current_language()),
+            expand(self._doc.markdown, i18n.TRANSLATOR.current_language()),
             section_divs=False,
             number_sections=True,
             **self._citation_options(out.parent),

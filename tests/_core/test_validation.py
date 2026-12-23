@@ -120,14 +120,6 @@ def test_missing_title_is_error():
     assert not res.ok
 
 
-def test_messages_backcompat():
-    """messages() returns plain strings for back-compat callers."""
-    src = "---\ntitle: {en: T}\nabstract: {en: A}\nkeywords: {en: [k]}\n---\n#"
-    res = ep.Paper(src).validate("eng-structures")
-    msgs = res.messages()
-    assert all(isinstance(m, str) for m in msgs)
-
-
 def test_warning_str_is_bracketed_severity_plus_message():
     from epy_papers._core._validation import Severity, Warning
 
