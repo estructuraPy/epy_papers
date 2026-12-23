@@ -7,12 +7,12 @@ import pytest
 from epy_papers._core import _latex
 
 
-def test_managed_root_on_windows_uses_appdata(monkeypatch: pytest.MonkeyPatch):
+def test_managed_root_on_windows_uses_appdata(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
     monkeypatch.setattr(_latex.sys, "platform", "win32")
-    monkeypatch.setenv("APPDATA", r"C:\Users\someone\AppData\Roaming")
-    assert _latex.managed_root() == Path(
-        r"C:\Users\someone\AppData\Roaming"
-    ) / "TinyTeX"
+    monkeypatch.setenv("APPDATA", str(tmp_path / "Roaming"))
+    assert _latex.managed_root() == tmp_path / "Roaming" / "TinyTeX"
 
 
 def test_managed_root_on_windows_falls_back_to_home_without_appdata(
