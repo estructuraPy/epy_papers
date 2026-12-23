@@ -865,21 +865,6 @@ class PaperTab(EditorTabMixin, QWidget):
             return
         self.load_file(self._path)
 
-    def cleanup_preview_tmp(self) -> None:
-        """Delete the temp dir backing the live preview (call on close).
-
-        When the web engine still holds the file after the wait, the
-        finalizer stays armed and removes the directory once the engine is
-        gone, at the latest when the interpreter exits.
-        """
-        folder = self._preview_tmp_dir
-        finalizer = self._preview_tmp_finalizer
-        if folder is not None and self._remove_preview_dir(folder):
-            if finalizer is not None:
-                finalizer.detach()
-            self._preview_tmp_finalizer = None
-        self._preview_tmp_dir = None
-
     def set_journal(self, profile: dict | None) -> None:
         """Set the active journal profile and re-render to match its format."""
         self._journal_profile = profile
