@@ -35,6 +35,20 @@ from ._studio import (
     unregister,
 )
 
+SHIPPED_FIXES: tuple[dict[str, str], ...] = (
+    {
+        "module": "epy_papers._design._ui.app",
+        "literal": "AUTOSAVE_INTERVAL_MS",
+    },
+    {"module": "epy_papers._design._ui.app", "literal": "_run_off_thread"},
+    {"module": "epy_papers._design._ui.tab", "literal": ")-(\\d+)[^}"},
+)
+"""Build probes for the frozen application: each module ships with its literal.
+
+epy_studio reads these rows from the door, so it names no private module of
+epy_papers.
+"""
+
 __all__ = [
     "available_journals",
     "content",
@@ -45,6 +59,7 @@ __all__ = [
     "Paper",
     "register",
     "restore",
+    "SHIPPED_FIXES",
     "StudioManifest",
     "unregister",
     "version_diff",

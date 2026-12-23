@@ -55,3 +55,19 @@ def test_door_rejects_an_unknown_name():
     missing = "not_a_published_name"
     with pytest.raises(AttributeError):
         getattr(door, missing)
+
+
+def test_every_shipped_fix_names_a_module_that_holds_its_literal():
+    import importlib.util
+    from pathlib import Path
+
+    from epy_papers import epy_suite_connect as door
+
+    assert door.SHIPPED_FIXES
+    for row in door.SHIPPED_FIXES:
+        assert set(row) == {"module", "literal"}
+        spec = importlib.util.find_spec(row["module"])
+        assert spec is not None
+        assert spec.origin is not None
+        source = Path(spec.origin).read_text(encoding="utf-8")
+        assert row["literal"] in source
