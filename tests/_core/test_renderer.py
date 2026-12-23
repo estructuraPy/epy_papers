@@ -199,15 +199,16 @@ def test_to_pdf_searches_the_bundled_classes_without_touching_the_env(
     tmp_path, monkeypatch
 ):
     """TEXINPUTS reaches the child process only; the process env is intact."""
-    monkeypatch.setenv("TEXINPUTS", "C:\\some\\prior\\path;")
+    prior = str(tmp_path / "prior") + os.pathsep
+    monkeypatch.setenv("TEXINPUTS", prior)
     engine = _Engine()
     _use_engine(monkeypatch, engine)
     r = _renderer("eng-structures")
     r.to_pdf(tmp_path / "draft.pdf")
     inputs = engine.calls[0]["env"]["TEXINPUTS"]
     assert inputs.startswith(str(r._latex_dir()))
-    assert inputs.endswith("C:\\some\\prior\\path;")
-    assert os.environ["TEXINPUTS"] == "C:\\some\\prior\\path;"
+    assert inputs.endswith(prior)
+    assert os.environ["TEXINPUTS"] == prior
 
 
 def test_to_pdf_quotes_the_first_latex_error(tmp_path, monkeypatch):
