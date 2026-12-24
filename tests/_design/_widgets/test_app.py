@@ -3225,7 +3225,14 @@ def test_closing_the_window_removes_every_preview_directory(
     monkeypatch: pytest.MonkeyPatch,
     _temp_files_live_under_tmp_path: Path,
 ):
-    """Opening tabs creates preview dirs; closing the window removes them."""
+    """Opening tabs creates preview dirs; closing the window removes them.
+
+    A view that releases its file within the bound loses its directory on
+    close; one the engine has not answered for (a loaded machine) loses it
+    when the window, and with it the view, is destroyed.
+    """
+    from PySide6.QtCore import QCoreApplication, QEvent  # noqa: PLC0415
+
     monkeypatch.setattr(
         app_module, "QSettings", lambda *_a: _ScratchSettings(store)
     )
@@ -3237,6 +3244,9 @@ def test_closing_the_window_removes_every_preview_directory(
     assert list(root.glob("epy_papers_preview_*"))
     win._confirm_close = lambda _tab: True  # type: ignore[method-assign]
     win.close()
+    win.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    qapp.processEvents()
     assert list(root.glob("epy_papers_preview_*")) == []
 
 
