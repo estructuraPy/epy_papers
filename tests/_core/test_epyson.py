@@ -288,44 +288,58 @@ def test_a_theme_on_an_unpublished_identity_is_not_offered(user_themes_dir):
     assert "orphan" not in epyson.load_all_themes()
 
 
-def test_a_theme_written_by_the_papers_editor_is_read_as_it_is(
-    user_themes_dir,
-):
-    """The door reads the nested shape; no stored theme needs converting."""
+def test_a_theme_file_in_the_suite_shape_is_read_as_it_is(user_themes_dir):
+    """A hand-written file in the one suite shape loads without converting."""
     import json
+
+    first, colours = _user_values()
+    user_themes_dir.mkdir(parents=True, exist_ok=True)
+    stored = {
+        "display_name": "Hand Written", "document_layout": first,
+        "palette": colours,
+        "typography": {
+            **_TYPOGRAPHY,
+            "fonts": {"text": "Calibri", "text_fallback": "Arial, sans-serif",
+                      "code": "Consolas"},
+        },
+        "callouts": _CALLOUTS,
+    }
+    (user_themes_dir / "hand-written.epyson").write_text(
+        json.dumps(stored), encoding="utf-8"
+    )
+    theme = epyson.load_all_themes()["hand-written"]
+    assert theme.display_name == "Hand Written"
+    assert theme.css_vars["font-family-text"] == '"Calibri", Arial, sans-serif'
+    assert theme.css_vars["link"] == "#0969da"
+
+
+def test_a_theme_in_the_old_nested_shape_is_refused_by_name(user_themes_dir):
+    """The old papers shape is refused, never translated; siblings load."""
+    import json
+
+    from epy_export.epy_suite_connect import read_theme_file
 
     first = docs_bridge.list_layouts()[0]
     user_themes_dir.mkdir(parents=True, exist_ok=True)
-    scales = {
-        role: {"size": 12, "weight": "400"}
-        for role in ("h1", "h2", "h3", "h4", "h5", "h6", "text", "caption")
-    }
     nested = {
-        "display_name": "From Papers", "document_layout": first,
-        "font_family_ref": "default",
-        "font_families": {
-            "default": {"primary": "Calibri", "fallback": "Arial, sans-serif"},
-            "mono_code": {"primary": "Consolas", "fallback": "monospace"},
-        },
-        "typography": {"scales": scales},
+        "display_name": "Old Shape", "document_layout": first,
         "palette": {
-            "page": {
-                "background": [255, 255, 255], "text": [0, 0, 0],
-                "header_color": [0, 33, 126],
-            },
-            "code": {"background": [245, 245, 245], "text": [0, 0, 0]},
-            "border_color": [200, 200, 200], "caption_color": [96, 96, 96],
-            "colors": {
-                "primary": [0, 33, 126], "secondary": [9, 105, 218],
-                "quaternary": [202, 154, 36],
-            },
+            "page": {"background": [255, 255, 255], "text": [0, 0, 0]},
+            "colors": {"primary": [0, 33, 126]},
         },
-        "callouts": {"types": _CALLOUTS},
     }
-    (user_themes_dir / "from-papers.epyson").write_text(
-        json.dumps(nested), encoding="utf-8"
+    old = user_themes_dir / "old-shape.epyson"
+    old.write_text(json.dumps(nested), encoding="utf-8")
+    refusal = "old-shape.epyson: unknown palette key 'page'"
+    with pytest.raises(ThemeError, match=refusal):
+        read_theme_file(old)
+    old.write_text(
+        json.dumps({**nested, "palette": _user_values()[1],
+                    "font_families": {"default": {"primary": "Calibri"}}}),
+        encoding="utf-8",
     )
-    theme = epyson.load_all_themes()["from-papers"]
-    assert theme.display_name == "From Papers"
-    assert theme.css_vars["font-family-text"] == '"Calibri", Arial, sans-serif'
-    assert theme.css_vars["link"] == "#0969da"
+    with pytest.raises(ThemeError, match="unknown key 'font_families'"):
+        read_theme_file(old)
+    good_id = _save("Still Here")
+    assert epyson.user_theme_ids() == {good_id}
+    assert "old-shape" not in epyson.load_all_themes()
