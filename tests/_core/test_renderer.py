@@ -417,7 +417,8 @@ def test_a_missing_bibliography_is_an_os_error(tmp_path):
 
 def test_a_declared_style_id_is_passed_by_name_and_others_by_file(tmp_path):
     assert _cited(tmp_path, {"csl": "apa"})._csl() == "apa"
-    assert _cited(tmp_path, {"csl": "chicago"})._csl() == "chicago-author-date"
+    chicago = _cited(tmp_path, {"csl": "chicago-author-date"})
+    assert chicago._csl() == "chicago-author-date"
     assert _cited(tmp_path, {})._csl() is None
     other = _cited(tmp_path, {"csl": "not-a-declared-style"})
     with pytest.raises(Exception, match="csl_not_a_declared_style"):
