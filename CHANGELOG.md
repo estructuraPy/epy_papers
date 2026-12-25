@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A manuscript whose LaTeX run leaves a box wider or taller than the page holds
+  is refused (`LayoutOverflowError`) instead of delivered clipped.
+
 ### Removed
 
 - **Pandoc and `pypandoc-binary` are gone.** The preview, the HTML, DOCX and

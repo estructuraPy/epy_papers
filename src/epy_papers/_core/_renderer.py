@@ -54,6 +54,7 @@ from epy_export.epy_suite_connect import (
     markdown_to_docx,
     markdown_to_html,
     markdown_to_latex,
+    require_latex_fits,
 )
 
 from epy_papers._core import _i18n as i18n
@@ -377,7 +378,9 @@ class Renderer:
         :class:`epy_papers._core._latex.LatexMissingError` when none is
         available, so the caller can offer to download one (PDF is the only
         format that needs LaTeX; DOCX / LaTeX-source / HTML never do), and
-        :class:`epy_papers._core._latex.LatexBuildError` when LaTeX fails.
+        :class:`epy_papers._core._latex.LatexBuildError` when LaTeX fails and
+        ``LayoutOverflowError`` when a box is left wider or taller than the
+        page holds.
         """
         from epy_papers._core._latex import (  # noqa: PLC0415
             LatexMissingError,
@@ -402,6 +405,7 @@ class Renderer:
                 log = self._run_engine(engine, source, work, env_inputs)
                 if _RERUN not in log:
                     break
+            require_latex_fits(log, source=out.name)
             shutil.copyfile(work / "manuscript.pdf", out)
         return out
 

@@ -188,6 +188,17 @@ def test_to_pdf_compiles_the_latex_and_copies_the_result(
     assert "-halt-on-error" in command
 
 
+def test_to_pdf_refuses_a_manuscript_that_leaves_a_box_overfull(
+    tmp_path, monkeypatch
+):
+    engine = _Engine(log="Overfull \\hbox (42.0pt too wide) in paragraph\n")
+    _use_engine(monkeypatch, engine)
+    out = tmp_path / "draft.pdf"
+    with pytest.raises(RuntimeError, match="overflow"):
+        _renderer("eng-structures").to_pdf(out)
+    assert not out.exists()
+
+
 def test_to_pdf_repeats_the_run_while_latex_asks_for_it(tmp_path, monkeypatch):
     engine = _Engine(log="LaTeX Warning: Rerun to get cross-references right.")
     _use_engine(monkeypatch, engine)
