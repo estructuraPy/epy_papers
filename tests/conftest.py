@@ -75,6 +75,28 @@ def _no_real_modal(monkeypatch: pytest.MonkeyPatch):
     yield
 
 
+@pytest.fixture(autouse=True)
+def _destroy_windows_after_each_test():
+    """Destroy every window a test leaves behind.
+
+    Closing a window hides it and keeps its widgets alive. Each new window
+    restyles the whole application, so the cost of building one grows with
+    every widget still alive: after a few hundred windows a single
+    ``app.setStyle`` ran past the 15 minute test timeout.
+    """
+    yield
+    if "PySide6.QtWidgets" not in sys.modules:
+        return
+    from PySide6.QtCore import QCoreApplication, QEvent  # noqa: PLC0415
+    from PySide6.QtWidgets import QApplication  # noqa: PLC0415
+
+    if not isinstance(QCoreApplication.instance(), QApplication):
+        return
+    for widget in QApplication.topLevelWidgets():
+        widget.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _qt_session_teardown():
     """Destroy the QApplication before interpreter shutdown.
